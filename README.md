@@ -5,6 +5,6 @@ and writes a review page that defines every part in plain words, says why this a
 numbers and the architecture as pictures, with each decision beside its code as a tap. So you learn the code
 while you review it, or read one just to learn what a change or a build does. On a pull request it also posts
 every checked finding as one GitHub review with labelled line comments
-([Conventional Comments](https://conventionalcomments.org)). It all comes on a green screen.
+([Conventional Comments](https://conventionalcomments.org)). All in a phosphor-terminal style: green glow on black, scanlines, mono.
 
 Forked from pr-review. Start at [hackerman-review/SKILL.md](hackerman-review/SKILL.md). MIT licensed.
