@@ -40,7 +40,7 @@ Every text colour on `--ground` and `--bg2` is 5.8:1 or more. A design system re
 | Your questions | `answers` | Section 7. None: delete the section |
 | Four numbers | `numbers` | Each tile is a link, as page.html has them. Lines with thousands commas (`+45,732`). The decision tile counts the open decisions and links the first: `kpi bad` when over 0, else `kpi good` and `#findings`. Missing: "not run" |
 | Tally | `choices`, `decisions` | In the decision box: "3 of 12 decided ↓", linking the first open item. Nothing needs you: delete it |
-| End to end | `flow` | See 2b. Right after the file map, always |
+| End to end | `flow` | See 2b. Right after the header and any answers, before the file map, always: the run first, then the files |
 | Why this, not that | `tradeoffs` | See 2c. None: delete the section |
 | The numbers, drawn | `pictures` | See 2d. Those an answer shows are drawn in it, not here. None left: delete the section |
 | The build, drawn | `build_map` | See 2e. Only for a build |

@@ -383,6 +383,7 @@ optional("terms", "words", some(r.terms), () => {
   page = fillIn(page, "term", r.terms, (t, x) => rep(rep(rep(rep(rep(t, "{{slug}}", slug(x.term)), "{{term}}", E(x.term)), "{{aka}}", E((x.aka || []).join("|"))),
     "{{means}}", E(x.means)), "{{basics}}", E(x.basics)));
   page = rep(page, "{{terms, count}} words", `${r.terms.length} word${r.terms.length > 1 ? "s" : ""}`);
+  page = rep(page, "All {{terms, count}} words", `All ${r.terms.length} word${r.terms.length > 1 ? "s" : ""}`);
 });
 // The self-check (step 7): every item must point at something the page has.
 {
