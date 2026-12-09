@@ -1,5 +1,7 @@
 # GitHub
 
+A build review (`kind: build`) posts nothing on GitHub: skip The one review call and Re-reviews' thread resolving. Its Send fixes is a list of the blocking findings and the fixes decided, posted to the person where they asked, for whoever owns the range; Merge doesn't exist (its button is Accept).
+
 `{o}/{r}` is the repo, `{n}` the PR number. Pass `-R {o}/{r}` to every `gh pr` command. Read through `gh` sparingly: the API allows 5,000 calls an hour.
 
 ## Who it posts as
@@ -136,6 +138,7 @@ Every action below is the person's, so it goes through `gh` as them, never the a
 | **Send fixes** | Check the head is still the reviewed one and each blocking finding is still open. Then one review: `commit_id` the head SHA, event `REQUEST_CHANGES`, its body listing each blocking finding with its comment's link and the fix decided (`decisions`; none: the option at `choices.pick`). Leave out those decided Can wait (their threads stay open) and Not an issue (reply so on its thread and resolve it). |
 | **Hold** | Nothing on GitHub. Note it on the page. |
 | **Decide** | Nothing on GitHub. Record it in `decisions`, deploy the same page again, answer in one line ([page.md §6](page.md#6-how-the-buttons-reach-you)). |
+| **Accept** (a build) | Nothing on GitHub: a build has no pull request. Note it on the page, and answer in one line. |
 
 ## Noise log
 
