@@ -1,0 +1,797 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review.json: one review run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pr",
+    "run",
+    "verdict",
+    "headline",
+    "numbers",
+    "story",
+    "flow",
+    "files",
+    "key_diffs",
+    "standards",
+    "findings",
+    "not_checked",
+    "page_url",
+    "github_review_url"
+  ],
+  "properties": {
+    "pr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "number",
+        "url",
+        "title",
+        "author",
+        "head_sha",
+        "base"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[^/\\s]+/[^/\\s]+$"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
+        },
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "base": {
+          "type": "string"
+        },
+        "base_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "description": "The base commit the diff was read against."
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "reviewer",
+        "models",
+        "since_sha"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewer": {
+          "type": "string"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "since_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$",
+          "description": "The last run's head_sha on a re-review; null on a first review."
+        },
+        "posted_as": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200,
+          "description": "Who the review posted as on GitHub: the app's login, or \"you, through gh: <why>\" when the app doesn't reach the repo (github.md)."
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "merge",
+        "fix",
+        "hold"
+      ]
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "The page's title: the change and its biggest risk in plain words, 60 characters at most (about 8 words). No file, function or class names."
+    },
+    "numbers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "added",
+        "removed",
+        "files",
+        "blocking",
+        "tests",
+        "ci"
+      ],
+      "properties": {
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocking": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests": {
+          "type": "string"
+        },
+        "ci": {
+          "type": "string"
+        }
+      }
+    },
+    "story": {
+      "type": "string",
+      "minLength": 1,
+      "description": "2-4 plain sentences, one paragraph on the page: 60 words at most, each sentence 25 words or fewer.",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "(?:[^.!?\\s]+\\s+){25}[^.!?\\s]+"
+          }
+        },
+        {
+          "not": {
+            "pattern": "^\\s*(?:\\S+\\s+){60}\\S+"
+          }
+        }
+      ]
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "lanes",
+        "steps",
+        "links"
+      ],
+      "description": "How the change runs end to end, drawn after the story: one lane per system, its steps in order, each joined to the next by an arrow.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70,
+          "description": "The section's heading: what runs, from what starts it to what it ends in. Plain words, no file, function or class names."
+        },
+        "lanes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "description": "The systems the run crosses, left to right, in the reader's words (Your browser, The server, The database)."
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "description": "The run, in order. Steps the PR doesn't change are kept when the reader needs them to follow it.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lane",
+              "name",
+              "does",
+              "where"
+            ],
+            "properties": {
+              "lane": {
+                "type": "string",
+                "minLength": 1,
+                "description": "One of lanes, exactly."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "The step, in 2-5 plain words. Plain words, no file, function or class names."
+              },
+              "does": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What it does, one sentence of 15 words at most. Plain words, no file, function or class names.",
+                "allOf": [
+                  {
+                    "not": {
+                      "pattern": "^\\s*(?:\\S+\\s+){15}\\S+"
+                    }
+                  }
+                ]
+              },
+              "where": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "description": "The files this PR changes for this step, as paths from files, shown as pills that link to its key diff. Empty for a step the PR leaves as it was."
+              },
+              "stops": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Where a run can stop at this step, as a condition: \"if the space is archived\". 10 words at most. Plain words, no file, function or class names.",
+                "allOf": [
+                  {
+                    "not": {
+                      "pattern": "^\\s*(?:\\S+\\s+){10}\\S+"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "description": "A word on an arrow: what crosses between two steps (a request, an event). Only where it helps.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "label"
+            ],
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The step's number, from 1."
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 2,
+                "description": "The next step's number: from + 1."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24,
+                "description": "2-3 plain words."
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        }
+      }
+    },
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "why",
+        "parts"
+      ],
+      "description": "Step 2: over 400 changed lines, the split or stack proposed.",
+      "properties": {
+        "why": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "paths"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every changed file with its line counts, from `gh pr view --json files` (additions, deletions). The page's file map is drawn from it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "key_diffs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "part",
+          "path",
+          "needs_you",
+          "title",
+          "context",
+          "patch",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^d[0-9]+$"
+          },
+          "part": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "needs_you": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 70,
+            "description": "The change's heading: what it does or risks, in plain words. No file, function or class names."
+          },
+          "context": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One or two sentences a reader needs before the code: what this code is, when it runs and who calls it. Code names are fine here.",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){45}\\S+"
+            }
+          },
+          "patch": {
+            "type": "string",
+            "pattern": "^@@"
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "description": "What to see in the code, in reading order. Each is pinned to the line it is about, so the page numbers that line.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "text"
+              ],
+              "properties": {
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "The line in the patch the note is about: a new-file line number, or the old-file one with side LEFT. null: the change as a whole."
+                },
+                "side": {
+                  "enum": [
+                    "RIGHT",
+                    "LEFT"
+                  ],
+                  "description": "LEFT only for a removed line. Default RIGHT."
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "choices": {
+            "$ref": "#/$defs/choices",
+            "description": "Only for a needs_you change that asks something no finding inside it asks: a blocking finding asks its own."
+          }
+        }
+      }
+    },
+    "standards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "result",
+          "path",
+          "line",
+          "note"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "flag"
+            ]
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "blocking",
+          "path",
+          "line",
+          "side",
+          "in_diff",
+          "body",
+          "rule",
+          "source",
+          "github_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^f[0-9]+$"
+          },
+          "label": {
+            "enum": [
+              "issue",
+              "suggestion",
+              "nit",
+              "question",
+              "praise"
+            ]
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "side": {
+            "enum": [
+              "RIGHT",
+              "LEFT"
+            ]
+          },
+          "in_diff": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^(claude|second-model|bot:.+)$"
+          },
+          "github_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^https://github\\.com/"
+          },
+          "github_thread_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The comment's review thread node id, to resolve it on a re-review (github.md)."
+          },
+          "found_by": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(claude|second-model|bot:.+)$"
+            },
+            "description": "Every source that found it; source is the first."
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "start_side": {
+            "enum": [
+              "RIGHT",
+              "LEFT"
+            ]
+          },
+          "choices": {
+            "$ref": "#/$defs/choices"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "blocking": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "label": {
+                  "const": "issue"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "in_diff": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "label": {
+                  "not": {
+                    "const": "praise"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "rule": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "blocking": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "choices"
+              ]
+            }
+          }
+        ],
+        "dependentRequired": {
+          "start_line": [
+            "start_side"
+          ],
+          "start_side": [
+            "start_line"
+          ]
+        }
+      }
+    },
+    "disagreements": {
+      "type": "array",
+      "description": "Step 5: where the two models differ.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding",
+          "said",
+          "outcome"
+        ],
+        "properties": {
+          "finding": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^f[0-9]+$",
+            "description": "The finding's id; null for one dropped."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the other model said."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "What checking the code showed."
+          }
+        }
+      }
+    },
+    "not_checked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "page_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "github_review_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://github\\.com/"
+    },
+    "decisions": {
+      "type": "object",
+      "description": "The person's decision on each item, by its id (f1, d2): the words after the colon of their Decide line. The page marks it and counts them.",
+      "propertyNames": {
+        "pattern": "^[fd][0-9]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    }
+  },
+  "$defs": {
+    "choices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "options",
+        "pick"
+      ],
+      "description": "The decision this item asks of the person, as a short question and 2 or 3 ways forward. The page adds Can wait, Not an issue and Your own.",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "description": "One plain question, no code names."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": "Each a fix or a way forward, as a short instruction."
+        },
+        "pick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "The index of the option you'd choose."
+        }
+      }
+    }
+  }
+}
