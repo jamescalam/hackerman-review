@@ -48,18 +48,29 @@ let page = readFileSync(new URL("../page.html", import.meta.url), "utf8");
 const cb = block(page, "choice"), CHOICE = cb.tpl;
 page = page.slice(0, cb.at) + "<!-- CHOICE -->" + page.slice(cb.end);
 const decisions = r.decisions || {};
+// A call settled by a comment counts as a tap on it (rule 8): an answer's settles goes into decisions.
+for (const a of r.answers || []) if (a.settles && !decisions[a.settles.item]) decisions[a.settles.item] = a.settles.decision;
+const byComment = new Set([...(r.decided_by_comment || []), ...(r.answers || []).filter((a) => a.settles).map((a) => a.settles.item)]);
 const choice = (c, id) => {
   if (!c) return "";
+  if (c.does.length !== c.options.length) die(`choices of ${id}: does needs one line per option`);
   const d = decisions[id];
-  let t = fillIn(CHOICE, "option", c.options, (x, o, i) => rep(i === c.pick ? x : rep(x, 'class="opt pick"', 'class="opt"'), "{{text}}", E(o)));
-  t = rep(rep(t, "{{cid}}", E(id)), "{{question}}", E(c.question));
+  let t = fillIn(CHOICE, "option", c.options, (x, o, i) => rep(rep(i === c.pick ? x : rep(x, 'class="opt pick"', 'class="opt"'), "{{text}}", E(o)), "{{does}}", E(c.does[i])));
+  t = rep(rep(rep(t, "{{cid}}", E(id)), "{{question}}", E(c.question)), "{{why}}", E(c.why));
   if (!d) return sub(t, /\s*<!-- decisions\[cid\] set: -->.*?<\/p>/, "");
-  const m = `aria-pressed="false">${E(d)}</button>`;
-  t = t.includes(m) ? rep(t, m, `aria-pressed="true">${E(d)}</button>`) : rep(t, 'aria-pressed="false">Your own…', 'aria-pressed="true">Your own…');
+  const m = `aria-pressed="false">${E(d)}<small>`;
+  t = t.includes(m) ? rep(t, m, `aria-pressed="true">${E(d)}<small>`) : rep(t, 'aria-pressed="false">Your own…', 'aria-pressed="true">Your own…');
+  t = rep(t, "{{by comment}}", byComment.has(id) ? " by comment" : "");
   return rep(rep(t, "<!-- decisions[cid] set: -->", ""), "{{decision}}", E(d));
 };
 const { pr, run, numbers: num } = r;
 const head7 = pr.head_sha.slice(0, 7);
+const build = r.kind === "build";
+if (build && !r.build_map) die("kind build needs build_map (rule 6)");
+if (!build && !pr.number) die("kind pr needs pr.number");
+// What the page and every say line call the change: org/app#881 at 3f9c2ab, or org/app at 1a2b3c4..3f9c2ab for a build.
+const subject = build ? `${pr.repo}@${pr.base_sha.slice(0, 7)}..${head7}` : `${pr.repo}#${pr.number}`;
+const ref = build ? `${pr.repo} at ${pr.base_sha.slice(0, 7)}..${head7}` : `${pr.repo}#${pr.number} at ${head7}`;
 // The day as written in run.at, in its own offset, as "7 Dec 2026".
 const [, yy, mm, dd] = run.at.match(/^(\d{4})-(\d{2})-(\d{2})/);
 const when = `${Number(dd)} ${MONTHS[Number(mm) - 1]} ${yy}`;
@@ -164,6 +175,9 @@ const kd = (tpl, d) => {
   t = rep(t, "{{title}}", E(d.title));
   if (!d.needs_you) t = rep(t, ' <span class="tag you">Needs you</span>', "");
   t = sub(t, /<!-- CHOICE:.*?-->/s, d.needs_you ? choice(d.choices, d.id) : "");
+  // a line back to each choice made in this code (rule 4)
+  t = sub(t, /<!-- WHY:.*?-->/s, (r.tradeoffs || []).filter((x) => x.diff === d.id)
+    .map((x) => `<p class="kd-why"><a href="#why-${E(x.id)}">Why this, not that: ${E(x.this)}, not ${E(x.not_that)} ↑</a></p>`).join(""));
   t = rep(t, "{{context}}", E(d.context));
   t = rep(t, "{{path}}", E(d.path));
   t = rep(t, "{{patch}}", E(d.patch.replace(/^\n+|\n+$/g, "")));
@@ -267,16 +281,140 @@ if (some(sp)) {
 
 page = fillIn(page, "not-checked", some(r.not_checked) ? r.not_checked : ["Nothing left out."], (t, s) => rep(t, "{{not_checked[i]}}", E(s)));
 
+// ---- Hackerman's sections: answers, why this not that, pictures, the build map, words, the self-check ----
+const pct = (x, max) => (max > 0 ? Math.round((1000 * x) / max) / 10 : 0);
+const fmt = (x) => (Number.isInteger(x) ? N(x) : String(x));
+// An OPTIONAL section, from "has <lead>;" to "END <end>": filled when keep, else deleted.
+const rx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const optional = (lead, end, keep, fill) => {
+  const open = `\\s*<!-- OPTIONAL: only when review.json has ${rx(lead)};`;
+  if (!keep) { page = sub(page, new RegExp(`${open}.*?<!-- END ${rx(end)} -->`, "s"), ""); return; }
+  page = sub(page, new RegExp(`${open}.*?-->`, "s"), "");
+  fill();
+  page = sub(page, new RegExp(`\\s*<!-- END ${rx(end)} -->`), "");
+};
+const pics = new Map((r.pictures || []).map((p) => [p.id, p]));
+const shownIn = new Map(); // picture id → answer id
+for (const a of r.answers || []) for (const p of a.show || []) {
+  if (!pics.has(p)) die(`answer ${a.id} shows ${p}, which is not in pictures`);
+  shownIn.set(p, a.id);
+}
+const PB = block(page, "picture-bars"), PS = block(page, "picture-split");
+const drawPic = (p) => {
+  const head = (t) => rep(rep(rep(rep(rep(t, "{{id}}", E(p.id)), "{{title}}", E(p.title)), "{{why}}", E(p.why)), "{{scope}}", E(p.scope)), "{{source}}", E(p.source));
+  if (p.kind === "bars") {
+    if (!some(p.rows)) die(`picture ${p.id}: bars needs rows`);
+    const max = Math.max(...p.rows.flatMap((x) => [x.before ?? 0, x.after]));
+    const alt = p.rows.map((x) => `${x.label}: ${x.before != null ? `${fmt(x.before)} to ` : ""}${fmt(x.after)} ${p.unit}`).join("; ");
+    let t = fillIn(head(PB.tpl), "brow", p.rows, (x, row) => {
+      let y = rep(rep(x, "{{label}}", E(row.label)), "{{after w}}", String(pct(row.after, max)));
+      y = row.before == null ? rep(rep(y, '<i class="before" style="--w:{{before w}}%"></i>', ""), "{{before}} → ", "")
+        : rep(rep(y, "{{before w}}", String(pct(row.before, max))), "{{before}}", E(fmt(row.before)));
+      return rep(rep(y, "{{after}}", E(fmt(row.after))), "{{unit}}", E(p.unit));
+    });
+    t = rep(rep(t, "{{before_label}}", E(p.before_label || "before")), "{{after_label}}", E(p.after_label || "after"));
+    return rep(t, "{{alt}}", E(`${p.title}. ${alt}.`));
+  }
+  if (!some(p.tracks)) die(`picture ${p.id}: split needs tracks`);
+  const totals = p.tracks.map((k) => k.parts.reduce((s, x) => s + x.value, 0)), max = Math.max(...totals);
+  const alt = p.tracks.map((k, i) => `${k.label}: ${fmt(totals[i])} ${p.unit} (${k.parts.map((x) => `${x.label} ${fmt(x.value)}`).join(", ")})`).join("; ");
+  let t = fillIn(head(PS.tpl), "key", p.tracks[0].parts, (x, part, k) => rep(rep(x, "{{k}}", String(k + 1)), "{{part}}", E(part.label)));
+  t = fillIn(t, "trow", p.tracks, (x, k, i) => rep(rep(rep(rep(x, "{{label}}", E(k.label)), "{{total}}", E(fmt(totals[i]))), "{{unit}}", E(p.unit)),
+    "{{segments}}", k.parts.map((part, j) => `<i style="--w:${pct(part.value, max)}%;--k:var(--c${j + 1})" title="${E(`${part.label}: ${fmt(part.value)} ${p.unit}`)}"></i>`).join("")));
+  return rep(t, "{{alt}}", E(`${p.title}. ${alt}.`));
+};
+page = page.slice(0, PS.at) + page.slice(PS.end);
+{
+  const b = block(page, "picture-bars");
+  const here = (r.pictures || []).filter((p) => !shownIn.has(p.id));
+  page = page.slice(0, b.at) + here.map(drawPic).join("\n") + page.slice(b.end);
+  optional("pictures not drawn in an answer", "pictures", here.length > 0, () => {});
+}
+const items = new Map([...r.key_diffs.map((d) => [d.id, "diff-" + d.id]), ...r.findings.map((f) => [f.id, "find-" + f.id]), ...(r.answers || []).map((a) => [a.id, "ans-" + a.id])]);
+optional("answers", "answers", some(r.answers), () => {
+  const ans = [...r.answers].sort(by((a) => [a.at])).reverse();
+  page = fillIn(page, "answer", ans, (t, a) => {
+    t = rep(rep(rep(t, "{{id}}", E(a.id)), "{{asked}}", E(a.asked)), "{{answer}}", E(a.answer));
+    const [, y, m, dd] = a.at.match(/^(\d{4})-(\d{2})-(\d{2})/) || [];
+    t = rep(rep(t, "{{at}}", E(a.at)), "{{at as 7 Dec}}", y ? `${Number(dd)} ${MONTHS[Number(m) - 1]}` : "");
+    t = rep(t, "<!-- SHOW -->", (a.show || []).map((p) => drawPic(pics.get(p))).join("\n"));
+    if (a.settles) {
+      if (!items.has(a.settles.item)) die(`answer ${a.id} settles ${a.settles.item}, which is not on the page`);
+      t = rep(rep(t, "{{settles.decision}}", E(a.settles.decision)), "{{settles.anchor}}", E(items.get(a.settles.item)));
+    } else t = sub(t, /\s*<p class="settled">.*?<\/p>/, "");
+    return rep(t, "<!-- CHOICE -->", a.choices ? choice(a.choices, a.id) : "");
+  });
+  page = rep(page, "{{answers, count}} of your questions", `${r.answers.length} of your question${r.answers.length > 1 ? "s" : ""}`);
+});
+optional("tradeoffs", "tradeoffs", some(r.tradeoffs), () => {
+  page = fillIn(page, "tradeoff", r.tradeoffs, (t, x) => {
+    t = rep(rep(rep(rep(t, "{{id}}", E(x.id)), "{{this}}", E(x.this)), "{{not_that}}", E(x.not_that)), "{{why_not}}", E(x.why_not));
+    if (x.diff && !r.key_diffs.some((d) => d.id === x.diff)) die(`tradeoff ${x.id}: diff ${x.diff} is not a key diff`);
+    return x.diff ? rep(t, "{{diff}}", E(x.diff)) : sub(t, /\s*<a class="see" href="#diff-\{\{diff\}\}">.*?<\/a>/, "");
+  });
+  page = rep(page, "{{tradeoffs, count}} choices", `${r.tradeoffs.length} choice${r.tradeoffs.length > 1 ? "s" : ""}`);
+});
+optional("build_map (kind build)", "build", !!r.build_map, () => {
+  const bm = r.build_map;
+  const areas = [...bm.areas].sort(by((a) => [-a.lines]));
+  const max = Math.max(...areas.flatMap((a) => [a.lines, a.lines_before ?? 0]));
+  page = fillIn(page, "area", areas, (t, a, i) => {
+    t = rep(rep(rep(rep(t, "{{n}}", String(i + 1)), "{{name}}", E(a.name)), "{{means}}", E(a.means)), "{{could_shrink}}", E(a.could_shrink));
+    t = rep(rep(t, "{{after w}}", String(pct(a.lines, max))), "{{lines, 1,234}}", N(a.lines));
+    t = a.lines_before == null ? rep(rep(t, '<i class="before" style="--w:{{before w}}%"></i>', ""), "{{lines_before, 1,234}} → ", "")
+      : rep(rep(t, "{{before w}}", String(pct(a.lines_before, max))), "{{lines_before, 1,234}}", N(a.lines_before));
+    const tt = a.unit_tests + a.integration_tests;
+    t = rep(rep(t, "{{unit}}", N(a.unit_tests)), "{{integration}}", N(a.integration_tests));
+    return tt ? rep(rep(t, "{{u}}", String(pct(a.unit_tests, tt))), "{{g}}", String(pct(a.integration_tests, tt)))
+      : sub(t, /<span class="tests">.*?<\/span><\/span><\/span>/, '<span class="tests"><span>tests: none</span></span>');
+  });
+  page = rep(rep(page, "{{build_map.title}}", E(bm.title)), "{{build_map.homes_title}}", E(bm.homes_title));
+  const names = bm.homes.map((h) => new Set(h.layers.map((l) => l.name)));
+  page = fillIn(page, "home", bm.homes, (t, h, i) => {
+    t = rep(rep(t, "{{name}}", E(h.name)), "{{where}}", E(h.where));
+    return fillIn(t, "layer", h.layers, (x, l) => {
+      const same = names.some((s, j) => j !== i && s.has(l.name));
+      return rep(rep(same ? rep(x, "<li>", '<li class="same">') : x, "{{name}}", E(l.name)), "{{does}}", E(l.does));
+    });
+  });
+});
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+optional("terms", "words", some(r.terms), () => {
+  page = fillIn(page, "term", r.terms, (t, x) => rep(rep(rep(rep(rep(t, "{{slug}}", slug(x.term)), "{{term}}", E(x.term)), "{{aka}}", E((x.aka || []).join("|"))),
+    "{{means}}", E(x.means)), "{{basics}}", E(x.basics)));
+  page = rep(page, "{{terms, count}} words", `${r.terms.length} word${r.terms.length > 1 ? "s" : ""}`);
+});
+// The self-check (step 7): every item must point at something the page has.
+{
+  const has = (a) => a === "flow" || a === "story" || (a === "build" && !!r.build_map) || (a.startsWith("term:") && (r.terms || []).some((x) => x.term === a.slice(5)))
+    || (r.tradeoffs || []).some((x) => x.id === a) || pics.has(a) || items.has(a);
+  const anchor = (a) => a.startsWith("term:") ? "term-" + slug(a.slice(5)) : a === "flow" ? "flow" : a === "story" ? "story-h" : a === "build" ? "build"
+    : a.startsWith("t") ? "why-" + a : a.startsWith("p") ? "pic-" + a : items.get(a);
+  const what = (a) => a.startsWith("term:") ? `${a.slice(5)}, in words` : a.startsWith("t") ? "why this, not that" : a.startsWith("p") ? "a picture"
+    : a.startsWith("a") ? "your answer" : a.startsWith("d") ? "the change" : a.startsWith("f") ? "the finding" : a;
+  const bad = r.self_check.filter((c) => !has(c.answered_by));
+  if (bad.length) die(`self_check: nothing on the page answers ${bad.map((c) => `${c.item} (${c.answered_by})`).join(", ")}`);
+  for (const k of ["term", "number", "choice"]) {
+    const kinds = { term: r.terms, number: r.pictures, choice: r.tradeoffs }[k];
+    if (some(kinds) && !r.self_check.some((c) => c.kind === k)) die(`self_check has no ${k} item, but the page has ${k}s`);
+  }
+  page = fillIn(page, "check", r.self_check, (t, c) => rep(rep(rep(rep(t, "{{item}}", E(c.item)), "{{would_ask}}", E(c.would_ask)), "{{anchor}}", E(anchor(c.answered_by))), "{{answered_by}}", E(what(c.answered_by))));
+}
+
 // the verdict
 const v = r.verdict;
-const label = { merge: "✓ Merge", fix: "✎ Send fixes", hold: "⏸ Hold" }[v];
-page = rep(rep(page, 'class="decide v-merge"', `class="decide v-${v}"`), '<span class="verdict">✓ Merge</span>', `<span class="verdict">${label}</span>`);
+const mergeWord = build ? "Accept" : "Merge";
+const label = { merge: `✓ ${mergeWord}`, fix: "✎ Send fixes", hold: "⏸ Hold" }[v];
+page = rep(rep(page, 'class="decide v-merge"', `class="decide v-${v}"`), '<span class="verdict">✓ {{merge word}}</span>', `<span class="verdict">${label}</span>`);
 page = rep(page, '<button type="button" class="pick" data-ss-say="Merge', '<button type="button" data-ss-say="Merge');
-const word = { merge: "Merge", fix: "Send fixes", hold: "Hold" }[v];
+page = rep(page, 'data-ss-say="Merge {{ref}}" title="Merge {{ref}}">{{merge word}}', `data-ss-say="${mergeWord} {{ref}}" title="${mergeWord} {{ref}}">${mergeWord}`);
+page = rep(page, '<button type="button" data-ss-say="Merge', `<button type="button" data-ss-say="${mergeWord}`);
+const word = { merge: mergeWord, fix: "Send fixes", hold: "Hold" }[v];
 page = repOnce(page, `<button type="button" data-ss-say="${word} `, `<button type="button" class="pick" data-ss-say="${word} `);
 // What needs a decision, in page order: decided ones count, the first open one is the link.
 const asks = [...diffs.filter((d) => d.needs_you && d.choices).map((d) => ["diff-" + d.id, d.id]),
-  ...fs.filter((f) => f.blocking && f.choices).map((f) => ["find-" + f.id, f.id])];
+  ...fs.filter((f) => f.blocking && f.choices).map((f) => ["find-" + f.id, f.id]),
+  ...(r.answers || []).filter((a) => a.choices).map((a) => ["ans-" + a.id, a.id])];
 const open = asks.filter(([, id]) => !decisions[id]);
 if (asks.length) {
   page = rep(rep(page, "{{decided}} of {{count}} decided", `${asks.length - open.length} of ${asks.length} decided`), "{{first open}}", E((open[0] || asks[0])[0]));
@@ -285,6 +423,7 @@ if (asks.length) {
 page = rep(page, "{{open}}", String(open.length));
 if (open.length) page = rep(page, '<a class="kpi good"', '<a class="kpi bad"');
 
+page = r.shout[1] ? rep(page, "{{shout.1}}", E(r.shout[1])) : rep(page, '<span class="sub">{{shout.1}}</span>', "");
 if (!some(r.diagram)) page = sub(page, /\s*<!-- OPTIONAL: only when review.json has diagram.*?data-ss-id="diagram">.*?<\/div>\n  <\/div>/gs, "");
 if (!run.since_sha) page = sub(page, /\s*<!-- since_sha set: -->.*?<\/li>/g, "");
 if (!r.github_review_url) page = sub(page, /\s*<!-- github_review_url set: -->.*?<\/li>/g, "");
@@ -298,7 +437,10 @@ const simple = {
   "{{run.at}}": run.at, "{{run.at as 7 Dec 2026}}": when, "{{run.reviewer}}": run.reviewer,
   "{{run.models, joined}}": run.models.join(" and "), "{{run.since_sha, 7 characters}}": (run.since_sha || "").slice(0, 7),
   "{{github_review_url}}": r.github_review_url || "", "{{story}}": r.story, "{{run.posted_as}}": run.posted_as || "",
-  "{{numbers.added, 1,234}}": N(num.added), "{{numbers.removed, 1,234}}": N(num.removed),
+  "{{numbers.added, 1,234}}": N(num.added),
+  "{{ref}}": ref, "{{subject}}": subject, "{{repo name}}": pr.repo.split("/").pop(), "{{ask}}": r.ask,
+  "{{shout.0}}": r.shout[0], "{{change link}}": build ? `The commits, ${pr.base_sha.slice(0, 7)}..${head7}` : `The pull request, #${pr.number}`,
+  "{{checks url}}": build ? pr.url : `${pr.url}/checks`, "{{change noun}}": build ? "Commits" : "Pull request", "{{numbers.removed, 1,234}}": N(num.removed),
   "{{numbers.added}}": num.added, "{{numbers.removed}}": num.removed, "{{numbers.files}}": num.files,
 "{{numbers.tests}}": num.tests || "not run", "{{numbers.ci}}": num.ci || "not run",
 };
@@ -311,6 +453,18 @@ page = rep(page, "{{count}} changes to read", `${diffs.length} changes to read`)
 page = rep(page, "{{flags}} of {{count}} standards", `${flags} of ${stds.length} standards`);
 page = rep(page, "{{count}} findings, {{blocking}} need you", `${fs.length} findings, ${blocking} need you`);
 for (const [k, val] of Object.entries(simple)) page = rep(page, k, E(val));
+// The prompt's nav: only the sections the page has.
+page = sub(page, /(<nav aria-label="Parts of this review">)(.*?)(<\/nav>)/s,
+  page.match(/(<nav aria-label="Parts of this review">)(.*?)(<\/nav>)/s)[1] +
+  [...page.match(/<nav aria-label="Parts of this review">(.*?)<\/nav>/s)[1].matchAll(/<a href="#([\w-]+)">[^<]*<\/a>/g)]
+    .filter((m) => page.includes(`id="${m[1]}"`)).map((m) => m[0]).join(" ") + "</nav>");
+// Rule 3: every word in terms shows in the prose, so the page can explain it where it first appears.
+{
+  const prose = page.replace(/<!--.*?-->/gs, "").replace(/<section data-ss-section="words".*?<\/section>/s, "")
+    .replace(/<(h1|h2|h3|pre|script|style)[^>]*>.*?<\/\1>/gs, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
+  const missing = (r.terms || []).filter((x) => ![x.term, ...(x.aka || [])].some((t) => new RegExp(`(^|[^\\w-])${rx(t)}(?![\\w-])`, "i").test(prose)));
+  if (missing.length) die(`terms never used in the page's prose (use them, or drop them): ${missing.map((x) => x.term).join(", ")}`);
+}
 const left = page.replace(/<!--.*?-->/gs, "").match(/\{\{[^}]*\}\}/g);
 if (left) die(`unfilled: ${JSON.stringify(left)}`);
 writeFileSync(out, page);

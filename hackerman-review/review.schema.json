@@ -1,13 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "review.json: one review run",
+  "title": "review.json: one Hackerman review run",
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "kind",
     "pr",
     "run",
     "verdict",
     "headline",
+    "ask",
+    "shout",
     "numbers",
     "story",
     "flow",
@@ -15,6 +18,11 @@
     "key_diffs",
     "standards",
     "findings",
+    "terms",
+    "tradeoffs",
+    "pictures",
+    "answers",
+    "self_check",
     "not_checked",
     "page_url",
     "github_review_url"
@@ -38,15 +46,21 @@
           "pattern": "^[^/\\s]+/[^/\\s]+$"
         },
         "number": {
-          "type": "integer",
-          "minimum": 1
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "null for kind build."
         },
         "url": {
           "type": "string",
-          "pattern": "^https://github\\.com/"
+          "pattern": "^https://github\\.com/",
+          "description": "The pull request, or for kind build the compare view: https://github.com/{o}/{r}/compare/{base_sha}...{head_sha}."
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "The pull request's title; for kind build, one line naming the range (\"Rust slim: 14 commits\")."
         },
         "author": {
           "type": "string"
@@ -755,6 +769,516 @@
         "minLength": 1,
         "maxLength": 300
       }
+    },
+    "kind": {
+      "enum": [
+        "pr",
+        "build"
+      ],
+      "description": "pr: one pull request. build: a range of commits (an overnight build, a branch) with no pull request; it needs build_map and posts nothing on GitHub."
+    },
+    "ask": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 70,
+      "description": "The question the page answers, as the person would ask it, lowercase: \"is #2354 safe to merge?\". Shown above the headline."
+    },
+    "shout": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24,
+        "pattern": "^[^a-z]*$"
+      },
+      "description": "The answer as the page's big headline: 1 or 2 lines in capitals, 24 characters each at most (\"SAFE. MERGE.\", \"0 CALLS.\"). The second is amber. No code names."
+    },
+    "terms": {
+      "type": "array",
+      "description": "Rule 3: every part, tool or idea the page names that the person might not know (limiter, Durable Object, conformance, goldens). The page shows means after its first use in prose, and basics one tap away.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term",
+          "means",
+          "basics"
+        ],
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "As it is written on the page."
+          },
+          "aka": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "description": "Other spellings on the page (DO, Durable Objects)."
+          },
+          "means": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "One plain line, no other term in it: \"a turnstile per kind of step\"."
+          },
+          "basics": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The fundamentals, from zero, 60 words at most: what it is, why it exists here, the one thing to know about it.",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){60}\\S+"
+            }
+          }
+        }
+      }
+    },
+    "tradeoffs": {
+      "type": "array",
+      "description": "Rule 4: each design choice in the change, the obvious other way, and why not.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "this",
+          "not_that",
+          "why_not"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^t[0-9]+$"
+          },
+          "this": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The choice made, in plain words: \"one SQLite database per run\"."
+          },
+          "not_that": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The other way a reader would expect: \"one Postgres for every run\"."
+          },
+          "why_not": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why not, 40 words at most, with a number where there is one.",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){40}\\S+"
+            }
+          },
+          "diff": {
+            "type": "string",
+            "pattern": "^d[0-9]+$",
+            "description": "The key diff where the choice is made, if one shows it."
+          }
+        }
+      }
+    },
+    "pictures": {
+      "type": "array",
+      "description": "Rule 5: every number that compares, measures time or size, or backs a claim is drawn: bars for before and after, split for where the time goes. Each says why, its scope and its source.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "unit",
+          "why",
+          "scope",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^p[0-9]+$"
+          },
+          "kind": {
+            "enum": [
+              "bars",
+              "split"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The picture's point as a sentence: \"First contact is slow; warm calls are not\"."
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "ms, s, KiB, lines, tests."
+          },
+          "before_label": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "bars: the before bar's name (default \"before\")."
+          },
+          "after_label": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "bars: the after bar's name (default \"after\")."
+          },
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "after"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 28
+                },
+                "before": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "after": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "description": "kind bars: one row per thing measured."
+          },
+          "tracks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "kind split: one stacked bar per version, all on one scale, with the same parts in the same order.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "parts"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 28
+                },
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 28
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line, 25 words at most: why the numbers are what they are.",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){25}\\S+"
+            }
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where the claim holds and where it doesn't, 25 words at most: \"first contact on Cloudflare; warm calls are ~2 ms\".",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){25}\\S+"
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "How it was measured: the command, bench or file, and when."
+          }
+        }
+      }
+    },
+    "build_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "areas",
+        "homes_title",
+        "homes"
+      ],
+      "description": "Rule 6, required for kind build: the parts with lines and tests per area and what could shrink, and where it runs, local vs deployed. A run's path is flow.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The section's point: \"The engine: 3 parts, 21k lines, a third could go\"."
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "means",
+              "lines",
+              "unit_tests",
+              "integration_tests",
+              "could_shrink"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "means": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 110,
+                "description": "What this area is, one plain line."
+              },
+              "lines": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Lines of code now, at head (tests in their own area)."
+              },
+              "lines_before": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Lines at the base, when the build changed it."
+              },
+              "unit_tests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "integration_tests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "could_shrink": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140,
+                "description": "What could go or get shorter, with a number (\"~40%: the 15 hand-written codecs\"), or \"nothing: already minimal\"."
+              }
+            }
+          }
+        },
+        "homes_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "\"One engine, two homes: your Mac and Cloudflare\"."
+        },
+        "homes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "where",
+              "layers"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30,
+                "description": "Local, Deployed."
+              },
+              "where": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "\"your Mac, one binary\"."
+              },
+              "layers": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "does"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "does": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 110
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "answers": {
+      "type": "array",
+      "description": "Rule 8: each comment the person left on the page, answered on this page as a section of its own, newest first. Empty on a first run.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "asked",
+          "at",
+          "answer"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^a[0-9]+$"
+          },
+          "asked": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Their words, as they wrote them."
+          },
+          "at": {
+            "type": "string",
+            "description": "When they asked, ISO 8601."
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The answer, 80 words at most: the answer first, then why.",
+            "not": {
+              "pattern": "^\\s*(?:\\S+\\s+){80}\\S+"
+            }
+          },
+          "show": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^p[0-9]+$"
+            },
+            "description": "Pictures drawn inside this answer (and so not in the numbers section)."
+          },
+          "settles": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item",
+              "decision"
+            ],
+            "description": "Their comment settles a call: the item's id and the words decided. Also put it in decisions.",
+            "properties": {
+              "item": {
+                "type": "string",
+                "pattern": "^(f|d|a)[0-9]+$"
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 90
+              }
+            }
+          },
+          "choices": {
+            "$ref": "#/$defs/choices",
+            "description": "The answer raises a call (\"hand the fix to its author?\"): ask it as a tap, never as \"say yes in the chat\"."
+          }
+        }
+      }
+    },
+    "decided_by_comment": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(f|d|a)[0-9]+$"
+      },
+      "description": "Items in decisions that a comment settled, not a tap."
+    },
+    "self_check": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Step 7: every term, number and design choice on the page, with the question the person would ask and the part of the page that answers it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "kind",
+          "would_ask",
+          "answered_by"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "kind": {
+            "enum": [
+              "term",
+              "number",
+              "choice"
+            ]
+          },
+          "would_ask": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90,
+            "description": "\"what is the limiter?\", \"why not Postgres?\", \"show me both versions' times\"."
+          },
+          "answered_by": {
+            "type": "string",
+            "pattern": "^(term:.+|t[0-9]+|p[0-9]+|a[0-9]+|d[0-9]+|f[0-9]+|flow|build|story)$",
+            "description": "term:<term> for a terms item, a tradeoff, picture, answer, key diff or finding id, or flow, build, story."
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -764,9 +1288,11 @@
       "required": [
         "question",
         "options",
-        "pick"
+        "does",
+        "pick",
+        "why"
       ],
-      "description": "The decision this item asks of the person, as a short question and 2 or 3 ways forward. The page adds Can wait, Not an issue and Your own.",
+      "description": "The call this item asks of the person: a short question, 2 or 3 ways forward, what each does, the pick and why. The page adds Can wait, Not an issue and Your own.",
       "properties": {
         "question": {
           "type": "string",
@@ -790,8 +1316,41 @@
           "minimum": 0,
           "maximum": 2,
           "description": "The index of the option you'd choose."
+        },
+        "does": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "description": "What happens if the person picks each option, in options' order: one plain line each."
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Why the pick, in one sentence of 25 words at most, naming what it beats."
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "build"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "build_map"
+        ]
+      }
+    }
+  ]
 }

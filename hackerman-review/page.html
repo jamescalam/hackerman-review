@@ -4,244 +4,343 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="ss-chat" content="open session">
-<title>{{pr.repo}}#{{pr.number}} · {{headline}}</title>
+<title>{{subject}} · {{headline}}</title>
 <!--
-  The review page of the pr-review skill, filled from review.json by assets/fill.mjs or by hand. page.md says how.
+  The review page of the hackerman-review skill, filled from review.json by assets/fill.mjs or by hand. page.md says how.
   - {{a.b}} is that field of review.json, HTML-escaped (& < > " { become &amp; &lt; &gt; &quot; &#123;).
   - A block between "COPY <name>" and "END <name>" repeats: one copy per item, in the order page.md
     gives. Delete the block's example when the list is empty, and delete a whole section that
     page.md marks optional when its field is missing.
   - Keep every data-ss-id and id unique: a copied block takes its item's id (d1, f3).
-  The look is GitHub's by default. Every colour, font and radius is a token in :root: a person's
-  design system replaces the tokens, nothing else.
+  The look is Hackerman's: phosphor green on black, mono, scanlines, a headline of 72 px at most, a fixed
+  syntax palette. Every colour, font, size and effect is a token in :root: a person's design system
+  replaces the tokens, nothing else.
   The three buttons, and each decision's, carry data-ss-say: in Spacesheep, a tap sends that line to
   the page's session chat, which reaches the reviewing agent. Opened outside Spacesheep, a tap copies the line.
   Nothing here draws over or hides Spacesheep's own controls (comments, edit, versions, chat).
 -->
 <style>
+/* The look: Hacker Review's phosphor terminal. Every colour, font, size and effect is a token in :root,
+   and the rules below use only tokens: a person's design system replaces :root, nothing else.
+   Dark always: the page sets color-scheme dark and has no light mode (page.md, The look). */
 :root{
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --radius:6px;
-  --bg:#ffffff; --bg2:#f6f8fa; --ink:#1f2328; --ink2:#59636e; --line:#d1d9e0;
-  --acc:#0969da; --acc-ink:#ffffff; --acc-soft:#ddf4ff; --link:#0969da;
-  --good:#dafbe1; --good-ink:#1a7f37; --bad:#ffebe9; --bad-ink:#d1242f; --warn:#fff8c5; --warn-ink:#9a6700;
-  --add:#e6ffec; --add-num:#ccffd8; --del:#ffebe9; --del-num:#ffd7d5; --hunk:#ddf4ff; --stat-off:#d1d9e0;
-  /* syntax colours, GitHub's */
-  --sx-key:#cf222e; --sx-str:#0a3069; --sx-com:#59636e; --sx-num:#0550ae; --sx-fn:#6639ba; --sx-type:#953800;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#0d1117; --bg2:#151b23; --ink:#f0f6fc; --ink2:#9198a1; --line:#3d444d;
-    --acc:#4493f8; --acc-ink:#0d1117; --acc-soft:#121d2f; --link:#4493f8;
-    --good:rgba(46,160,67,.15); --good-ink:#3fb950; --bad:rgba(248,81,73,.12); --bad-ink:#f85149; --warn:rgba(187,128,9,.15); --warn-ink:#d29922;
-    --add:rgba(46,160,67,.15); --add-num:rgba(63,185,80,.3); --del:rgba(248,81,73,.1); --del-num:rgba(248,81,73,.3); --hunk:rgba(56,139,253,.1); --stat-off:#3d444d;
-    --sx-key:#ff7b72; --sx-str:#a5d6ff; --sx-com:#9198a1; --sx-num:#79c0ff; --sx-fn:#d2a8ff; --sx-type:#ffa657;
-  }
+  color-scheme:dark;
+  --font:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --mono:var(--font);
+  --radius:0px;
+  --h1-max:72px;                 /* the headline never grows past this */
+  --phosphor:#5cff8a;            /* the ink of the look: headings, links, the pick */
+  --ground:#020402;              /* the screen */
+  --bg:var(--ground); --bg2:#071a0d; --bg3:#0a2413; --ink:#8dffad; --ink2:#3fbf66; --line:#12361d; --dim:#2a7a44;
+  --acc:var(--phosphor); --acc-ink:var(--ground); --acc-soft:#0a2413; --link:var(--phosphor);
+  --amber:#ffcf5c; --cyan:#6fe3ff; --pink:#ff8fd0; --red:#ff6b6b;
+  --good:rgba(92,255,138,.10); --good-ink:var(--phosphor); --bad:rgba(255,107,107,.12); --bad-ink:var(--red); --warn:rgba(255,207,92,.10); --warn-ink:var(--amber);
+  --add:rgba(92,255,138,.09); --add-num:rgba(92,255,138,.16); --del:rgba(255,107,107,.10); --del-num:rgba(255,107,107,.18); --hunk:rgba(111,227,255,.07); --stat-off:#12361d;
+  /* the syntax palette, fixed: keywords cyan, strings amber, numbers and types pink, calls phosphor, comments dim */
+  --sx-key:var(--cyan); --sx-str:var(--amber); --sx-num:var(--pink); --sx-type:var(--pink); --sx-fn:var(--phosphor); --sx-com:#6aa882;
+  --glow:0 0 6px rgba(92,255,138,.55);
+  --glow-amber:0 0 6px rgba(255,207,92,.45);
+  --scanlines:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+  /* picture colours, in order: a split's parts and a build's areas take them by index */
+  --c1:var(--phosphor); --c2:var(--amber); --c3:var(--cyan); --c4:var(--pink); --c5:#6aa882; --c6:#b48cff;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:16px}
+html{scroll-behavior:smooth;scroll-padding-top:16px;background:var(--bg)}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
-main{max-width:1012px;margin:0 auto;padding:0 32px 80px}
-header{padding:32px 0 4px}
-.kicker{font-size:14px;color:var(--ink2);margin:0 0 6px}
-h1{font-size:32px;line-height:1.25;font-weight:600;margin:0 0 16px}
-h2{font-size:24px;line-height:1.25;font-weight:600;margin:48px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-h3{font-size:18px;line-height:1.3;font-weight:600;margin:0 0 4px}
-p{margin:0 0 12px}
-a{color:var(--link);text-decoration:none}
-a:hover{text-decoration:underline}
-code{font:85% var(--mono);background:var(--bg2);border-radius:var(--radius);padding:.2em .4em;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:var(--scanlines)}
+main{max-width:1012px;margin:0 auto;padding:0 24px 80px}
+a{color:var(--link);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+code{font:inherit;color:var(--cyan);overflow-wrap:anywhere}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .plus{color:var(--good-ink);font-weight:600}.minus{color:var(--bad-ink);font-weight:600}
-/* +a −r as five squares, as GitHub draws a file's change */
+/* the prompt line: who reviewed what, and a jump to each part */
+.prompt{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;padding:12px 0 8px;border-bottom:1px dashed var(--ink2);color:var(--ink2);font-size:13px}
+.prompt b{color:var(--phosphor);font-weight:600}
+.prompt nav{display:flex;flex-wrap:wrap;gap:0 14px}
+.prompt nav a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.prompt nav a:hover{text-decoration:underline}
+.cur{display:inline-block;width:.6em;height:1.1em;vertical-align:-.2em;background:var(--phosphor);margin-left:.2em}
+@media (prefers-reduced-motion: no-preference){.cur{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}}
+header{padding:28px 0 4px}
+.kicker{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.ask{margin:0;color:var(--ink2);font-size:17px}
+h1{margin:.15em 0 .3em;color:var(--phosphor);font:800 clamp(36px,8vw,var(--h1-max))/1.02 var(--font);letter-spacing:-.04em;text-shadow:var(--glow);overflow-wrap:anywhere}
+h1 span{display:block}
+h1 .sub{color:var(--amber);text-shadow:var(--glow-amber)}
+.why{margin:0 0 16px;max-width:64ch;font-size:17px;line-height:1.5;color:var(--ink)}
+h2{font-size:22px;line-height:1.25;font-weight:700;color:var(--phosphor);text-shadow:var(--glow);margin:52px 0 6px}
+h2::before{content:"## ";color:var(--dim)}
+h3{font-size:16px;line-height:1.35;font-weight:700;color:var(--phosphor);margin:0 0 4px}
+h2+p{margin:0 0 16px;max-width:70ch}
+p{margin:0 0 12px}
+/* +a −r as five squares */
 .stat{display:inline-flex;gap:1px;vertical-align:middle}
-.stat i{width:8px;height:8px;border-radius:1px;background:var(--stat-off)}
+.stat i{width:8px;height:8px;background:var(--stat-off)}
 .stat i.a{background:var(--good-ink)}.stat i.d{background:var(--bad-ink)}
-/* the decision: verdict, the PR, the three buttons */
-.decide{border:2px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:0 0 6px;background:var(--bg)}
-.decide.v-merge{border-color:var(--good-ink)}
+/* the decision: verdict, the change, the three buttons */
+.decide{border:1px solid var(--line);padding:14px 16px;margin:0 0 6px;background:var(--bg2)}
+.decide.v-merge{border-color:var(--good-ink);box-shadow:var(--glow)}
 .decide.v-fix{border-color:var(--warn-ink)}
 .decide.v-hold{border-color:var(--bad-ink)}
 .decide-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:10px}
-.verdict{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;padding:2px 10px;border-radius:999px}
-.v-merge .verdict{background:var(--good);color:var(--good-ink)}
-.v-fix .verdict{background:var(--warn);color:var(--warn-ink)}
-.v-hold .verdict{background:var(--bad);color:var(--bad-ink)}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:2px 10px;text-transform:uppercase;letter-spacing:.06em}
+.v-merge .verdict{background:var(--good-ink);color:var(--ground)}
+.v-fix .verdict{background:var(--warn-ink);color:var(--ground)}
+.v-hold .verdict{background:var(--bad-ink);color:var(--ground)}
 .pr{font-weight:600;overflow-wrap:anywhere;min-height:44px;display:inline-flex;align-items:center}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.btns button{font:500 14px/20px var(--font);min-height:44px;min-width:120px;padding:5px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-.btns button:hover{border-color:var(--ink2)}
-.btns button.pick{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btns button{font:600 14px/20px var(--font);min-height:44px;min-width:120px;padding:5px 16px;border:1px solid var(--ink2);background:var(--bg);color:var(--ink);cursor:pointer}
+.btns button:hover{border-color:var(--phosphor);color:var(--phosphor)}
+.btns button.pick{background:var(--phosphor);border-color:var(--phosphor);color:var(--ground);box-shadow:var(--glow)}
 .btns button[aria-disabled="true"],.btns button:disabled{opacity:.55;cursor:not-allowed}
-.say-status{font-size:14px;color:var(--ink2);margin:10px 0 0}
-/* kpis: each one jumps to its part of the page */
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 8px}
-a.kpi{display:block;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;color:var(--ink);text-decoration:none;min-height:44px}
-a.kpi:hover{border-color:var(--acc);background:var(--bg2)}
-.kpi .v{font-size:24px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.kpi .l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin-top:4px}
+.say-status{font-size:13px;color:var(--ink2);margin:10px 0 0}
+/* kpis: each jumps to its part of the page */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+a.kpi{display:block;border:1px solid var(--phosphor);background:var(--bg2);box-shadow:var(--glow),inset 0 0 12px rgba(92,255,138,.12);padding:12px;color:var(--ink);text-decoration:none;min-height:44px}
+a.kpi:hover{background:var(--bg3)}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.15;color:var(--phosphor);text-shadow:var(--glow);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink);margin-top:4px}
 .kpi .l::after{content:"↓";margin-left:auto;color:var(--ink2)}
 .kpi.out .l::after{content:"↗"}
-.kpi.bad{background:var(--bad);border-color:var(--bad-ink)}.kpi.bad .v{color:var(--bad-ink)}
-.kpi.good .v{color:var(--good-ink)}
-/* before and after */
+.kpi.bad{border-color:var(--bad-ink);box-shadow:none;background:var(--bad)}.kpi.bad .v{color:var(--bad-ink);text-shadow:none}
+/* before and after, in words */
 .flow{display:grid;grid-template-columns:1fr 36px 1fr;margin:12px 0 16px}
-.flow .box{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2)}
-.flow .box b{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px;white-space:normal}
-.flow .box.after{border-color:var(--acc);background:var(--acc-soft)}
-.flow .arr{display:grid;place-items:center;color:var(--ink2);font-size:20px}
+.flow .box{border:1px solid var(--line);padding:12px 14px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2)}
+.flow .box b{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px;white-space:normal}
+.flow .box.after{border-color:var(--phosphor);box-shadow:var(--glow)}
+.flow .box.after b{color:var(--phosphor)}
+.flow .arr{display:grid;place-items:center;color:var(--phosphor);font-size:20px}
 /* end to end: one lane per system, steps in rows, an arrow between each step and the next */
 .e2e{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));grid-template-rows:44px repeat(var(--rows),auto)}
-.e2e [data-l="1"]{--lc:var(--acc);--lb:var(--acc-soft)}
-.e2e [data-l="2"]{--lc:var(--good-ink);--lb:var(--good)}
-.e2e [data-l="3"]{--lc:var(--warn-ink);--lb:var(--warn)}
-.e2e [data-l="4"]{--lc:var(--sx-fn);--lb:var(--bg2)}
-.e2e .lane{grid-column:var(--c);grid-row:1 / -1;margin:0 6px;border-radius:var(--radius);background:var(--lb);padding:12px 8px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lc)}
-.e2e .step{grid-column:var(--c);grid-row:var(--r);margin:0 14px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;line-height:1.45}
-.e2e .step.chg{border:2px solid var(--lc)}
+.e2e [data-l="1"]{--lc:var(--phosphor)}
+.e2e [data-l="2"]{--lc:var(--cyan)}
+.e2e [data-l="3"]{--lc:var(--amber)}
+.e2e [data-l="4"]{--lc:var(--pink)}
+.e2e .lane{grid-column:var(--c);grid-row:1 / -1;margin:0 6px;border:1px dashed var(--line);background:var(--bg2);padding:12px 8px;text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lc)}
+.e2e .step{grid-column:var(--c);grid-row:var(--r);margin:0 14px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.45}
+.e2e .step.chg{border:1px solid var(--lc);box-shadow:0 0 6px color-mix(in srgb,var(--lc) 45%,transparent)}
 .e2e .step .ln{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.e2e .step .nm{display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:2px}
-.e2e .step .nm i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lc);color:var(--bg);font:700 12px/1 var(--font)}
-.e2e .does{display:block;color:var(--ink2)}
-.e2e .stop{display:block;color:var(--bad-ink);font-weight:500;margin-top:2px}
+.e2e .step .nm{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:2px;color:var(--lc)}
+.e2e .step .nm i{flex:none;display:grid;place-items:center;width:22px;height:22px;background:var(--lc);color:var(--ground);font:800 12px/1 var(--font);font-style:normal}
+.e2e .does{display:block;color:var(--ink)}
+.e2e .stop{display:block;color:var(--bad-ink);font-weight:600;margin-top:2px}
 .e2e .where{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.e2e .pill{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--lc);color:var(--lc);font:600 12px var(--mono);overflow-wrap:anywhere}
+.e2e .pill{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border:1px solid var(--lc);color:var(--lc);font:600 12px var(--mono);overflow-wrap:anywhere;text-decoration:none}
 .e2e .hop{grid-column:var(--s) / var(--e);grid-row:var(--r);position:relative;min-height:48px;color:var(--lc)}
 .e2e .w{position:absolute;inset:0 calc(50% / var(--n))}
 .e2e .w::before,.e2e .w::after{content:"";position:absolute;border:0 solid var(--lc)}
 .e2e .w::before{top:0;left:0;height:50%;border-left-width:2px}
-.e2e .w::after{top:50%;bottom:0;left:0;right:0;border-top-width:2px;border-right-width:2px;border-top-right-radius:var(--radius)}
+.e2e .w::after{top:50%;bottom:0;left:0;right:0;border-top-width:2px;border-right-width:2px}
 .e2e .rtl .w::before{left:auto;right:0;border-left-width:0;border-right-width:2px}
-.e2e .rtl .w::after{border-right-width:0;border-left-width:2px;border-top-right-radius:0;border-top-left-radius:var(--radius)}
+.e2e .rtl .w::after{border-right-width:0;border-left-width:2px}
 .e2e .down .w::before{height:100%}
 .e2e .down .w::after{display:none}
 .e2e .w i{position:absolute;bottom:0;left:100%;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top:8px solid var(--lc)}
 .e2e .rtl .w i,.e2e .down .w i{left:1px}
-.e2e .hop b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:0 10px;border:1px dashed var(--lc);border-radius:999px;background:var(--bg);font-size:12px;font-weight:600;line-height:20px;white-space:nowrap}
+.e2e .hop b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:0 10px;border:1px dashed var(--lc);background:var(--bg);font-size:12px;font-weight:600;line-height:20px;white-space:nowrap}
 .e2e .down b{left:calc(50% + 12px);transform:translateY(-50%)}
-/* the file map: the files this review points at, as GitHub lists a PR's files */
-.map{margin:12px 0 16px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.map-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:14px;color:var(--ink2)}
-.map-h b{color:var(--ink)}
+/* the file map */
+.map{margin:12px 0 16px;border:1px solid var(--ink2);overflow:hidden}
+.map-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--ink2);font-size:13px;color:var(--ink2)}
+.map-h b{color:var(--phosphor)}
 ul.files{list-style:none;margin:0;padding:0}
 li.file{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:4px 14px;align-items:center;padding:6px 14px;border-top:1px solid var(--line);font-size:13px}
 ul.files>li.file:first-child{border-top:0}
-.fpath{font-family:var(--mono);overflow-wrap:anywhere;color:var(--ink)}
+.fpath{overflow-wrap:anywhere;color:var(--ink)}
 .fpath .dir{color:var(--ink2)}
-.fpath b{font-weight:600}
+.fpath b{font-weight:700;color:var(--phosphor)}
 .fmarks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.fnum{font-family:var(--mono);white-space:nowrap;text-align:right}
-a.mk{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--bg2);color:var(--ink2);border:1px solid var(--line)}
-a.mk.you{background:var(--bad);color:var(--bad-ink);border-color:transparent}
-a.mk.kd{background:var(--acc-soft);color:var(--acc);border-color:transparent}
+.fnum{white-space:nowrap;text-align:right}
+a.mk{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink2);border:1px solid var(--line);text-decoration:none}
+a.mk.you{background:var(--bad-ink);color:var(--ground);border-color:transparent}
+a.mk.kd{color:var(--cyan);border-color:var(--cyan)}
 .map details.more{border-top:1px solid var(--line)}
-.map details.more summary{padding:0 14px;font-size:14px;font-weight:500;color:var(--link)}
+.map details.more summary{padding:0 14px}
 .map details.more ul.files{border-top:1px solid var(--line)}
 /* tags */
-.tag{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 7px;border-radius:999px;white-space:nowrap;background:var(--bg2);color:var(--ink2);border:1px solid var(--line);vertical-align:middle}
-.tag.you,.tag.flag{background:var(--bad);color:var(--bad-ink);border-color:transparent}
-.tag.pass{background:var(--good);color:var(--good-ink);border-color:transparent}
-/* key diffs: a heading, what the code is, then the file as GitHub shows it, notes pinned to lines */
-.part-h{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:40px 0 0}
+.tag{display:inline-block;font-size:11px;font-weight:700;line-height:18px;padding:0 6px;white-space:nowrap;color:var(--ink2);border:1px solid currentColor;text-transform:uppercase;letter-spacing:.06em;vertical-align:middle}
+.tag.you,.tag.flag{background:var(--bad-ink);color:var(--ground);border-color:var(--bad-ink)}
+.tag.pass{color:var(--phosphor)}
+/* key diffs: the problem, the code with notes pinned to lines, your call */
+.part-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:40px 0 0}
 article.kd-a{margin-top:28px}
-.kd-context{color:var(--ink2);margin:0 0 10px}
+.step-l{display:block;margin:12px 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.kd-context{color:var(--ink);margin:0 0 10px;max-width:75ch}
 .kd{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
 .kd>*{min-width:0}
-.diff{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg)}
-.file-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--line);font:600 12px/20px var(--mono)}
-.file-head .fname{overflow-wrap:anywhere}
+.diff{border:1px solid var(--ink2);overflow:hidden;background:var(--bg2)}
+.file-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px;border-bottom:1px solid var(--ink2);font:600 12px/20px var(--mono);color:var(--ink2)}
+.file-head .fname{overflow-wrap:anywhere;color:var(--ink)}
 .diff-src{display:none}
-.dt{font:12px/20px var(--mono);color:var(--ink)}
+.dt{font:12.5px/20px var(--mono);color:var(--ink)}
 .dl{display:grid;grid-template-columns:24px 40px 40px 18px minmax(0,1fr)}
 .dl>span{padding:0 4px}
 .dl .p{padding:0;display:grid;place-items:center}
-.dl .o,.dl .n{text-align:right;color:var(--ink2);user-select:none;padding-right:8px}
+.dl .o,.dl .n{text-align:right;color:var(--dim);user-select:none;padding-right:8px}
 .dl .s{text-align:center;user-select:none}
 .dl .c{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:12px}
-.dl.add{background:var(--add)}.dl.add .o,.dl.add .n,.dl.add .p{background:var(--add-num)}
-.dl.del{background:var(--del)}.dl.del .o,.dl.del .n,.dl.del .p{background:var(--del-num)}
-.c .k{color:var(--sx-key)}.c .t{color:var(--sx-str)}.c .m{color:var(--sx-com)}.c .u{color:var(--sx-num)}.c .f{color:var(--sx-fn)}.c .y{color:var(--sx-type)}
-.dl.gap{background:var(--hunk);color:var(--ink2);grid-template-columns:104px minmax(0,1fr)}
-a.pin,ol.kd-notes li::before{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:700 11px/1 var(--font);text-decoration:none}
-ol.kd-notes{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:14px;line-height:1.45;counter-reset:n}
+.dl.add{background:var(--add)}.dl.add .s{color:var(--phosphor)}.dl.add .o,.dl.add .n,.dl.add .p{background:var(--add-num)}
+.dl.del{background:var(--del)}.dl.del .s{color:var(--red)}.dl.del .o,.dl.del .n,.dl.del .p{background:var(--del-num)}
+.c .k{color:var(--sx-key)}.c .t{color:var(--sx-str)}.c .m{color:var(--sx-com);font-style:italic}.c .u{color:var(--sx-num)}.c .f{color:var(--sx-fn)}.c .y{color:var(--sx-type)}
+.dl.gap{background:var(--hunk);color:var(--cyan);grid-template-columns:104px minmax(0,1fr)}
+a.pin,ol.kd-notes li::before{display:inline-grid;place-items:center;width:20px;height:20px;background:var(--amber);color:var(--ground);font:800 11px/1 var(--font);text-decoration:none}
+ol.kd-notes{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:13.5px;line-height:1.45;counter-reset:n}
 ol.kd-notes li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;counter-increment:n}
 ol.kd-notes li::before{content:counter(n);margin-top:1px}
 ol.kd-notes li.whole::before{background:var(--bg2);color:var(--ink2);border:1px solid var(--line)}
-/* a finding as a GitHub review comment, inside its diff under its line */
-.rc{margin:6px 10px 8px 106px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);font:14px/1.5 var(--font)}
+.kd-why{margin:10px 0 0;font-size:13px;color:var(--ink2)}
+/* a finding as a review comment, inside its diff under its line */
+.rc{margin:6px 10px 8px 106px;border:1px solid var(--line);background:var(--bg);font:13.5px/1.5 var(--font)}
 .rc.is-block{border-color:var(--bad-ink)}
-.rc .f-top{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2);border-radius:var(--radius) var(--radius) 0 0;margin:0}
+.rc .f-top{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2);margin:0}
 .rc .f-body{padding:8px 12px 0}
 .rc .f-meta{padding:0 12px 4px}
-/* a decision: the question, the ways forward (★ the reviewer's pick), Can wait, Not an issue, Your own */
-.choose{margin:10px 0 0;padding:10px 12px;background:var(--bg2);border-radius:var(--radius);font-size:14px}
+/* your call: the question, each way forward with what it does (★ the reviewer's pick and why), Can wait, Not an issue, Your own */
+.choose{margin:10px 0 0;padding:10px 12px;border:1px solid var(--amber);background:var(--bg2);font-size:13.5px}
 .rc .choose{margin:8px 12px 4px}
-.choose .q{font-weight:600;margin:0 0 8px}
+.choose .q{font-weight:700;color:var(--amber);margin:0 0 8px}
 .choose .q small{font-weight:400;color:var(--ink2);margin-left:6px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-.opt{font:500 14px/20px var(--font);min-height:44px;padding:5px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
-.opt:hover{border-color:var(--ink2)}
-.opt.pick{border-color:var(--acc)}
-.opt.pick::before{content:"★ ";color:var(--acc)}
+.opt{font:600 13.5px/1.35 var(--font);min-height:44px;padding:6px 12px;border:1px solid var(--ink2);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;max-width:100%}
+.opt small{display:block;font-weight:400;color:var(--ink2);font-size:12.5px;margin-top:2px}
+.opt:hover{border-color:var(--phosphor)}
+.opt.pick{border-color:var(--amber)}
+.opt.pick::before{content:"★ ";color:var(--amber)}
 .opt.own{border-style:dashed}
-.opt[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.opt[aria-pressed="true"]::before{color:inherit}
-.choose .chose{margin:8px 0 0;font-weight:600}
+.opt[aria-pressed="true"]{background:var(--phosphor);border-color:var(--phosphor);color:var(--ground)}
+.opt[aria-pressed="true"] small,.opt[aria-pressed="true"]::before{color:inherit}
+.choose .pick-why{margin:8px 0 0;color:var(--ink)}
+.choose .pick-why b{color:var(--amber)}
+.choose .chose{margin:8px 0 0;font-weight:700;color:var(--phosphor)}
 .choose .say-status{margin:8px 0 0}
 .choose .say-status:empty{display:none}
 .tally{margin:10px 0 0;font-size:14px}
 /* tables */
-.scroll-x{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
-thead th{background:var(--bg2);font-weight:600}
-tbody th{font-weight:500}
-td code{font-size:12px;white-space:nowrap;overflow-wrap:normal}
+.scroll-x{overflow-x:auto;border:1px solid var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;background:var(--bg2)}
+tbody th{font-weight:600;color:var(--phosphor)}
+td code{white-space:nowrap;overflow-wrap:normal}
 /* findings */
 .findings{margin:12px 0;display:grid;gap:10px}
-.finding{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;font-size:14px}
+.finding{border:1px solid var(--line);background:var(--bg2);padding:12px 14px;font-size:13.5px}
 .finding.is-block{border-color:var(--bad-ink)}
 .f-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
-.f-where{font:12px var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.f-where{font-size:12px;color:var(--ink2);overflow-wrap:anywhere}
 .f-body{margin:0 0 4px}
 .f-meta{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;font-size:12px;color:var(--ink2)}
-.f-meta a{font-size:14px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.f-meta a{font-size:13px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .inline-h{margin:12px 0 4px;color:var(--ink2);font-size:14px}
 ul.jump{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:2px}
-ul.jump a{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:36px;color:var(--ink)}
+ul.jump a{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:36px;color:var(--ink);text-decoration:none}
 :target{animation:hl 2s ease-out}
-@keyframes hl{from{box-shadow:0 0 0 3px var(--acc)}to{box-shadow:0 0 0 3px transparent}}
+@keyframes hl{from{box-shadow:0 0 0 3px var(--amber)}to{box-shadow:0 0 0 3px transparent}}
 ul.plain{padding-left:20px;margin:6px 0}
 ul.plain li{margin:4px 0}
-details.more summary,.sources summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+details.more summary,.sources summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--phosphor)}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
 summary::before{content:"▸";width:1.2em;color:var(--ink2)}
 details[open]>summary::before{content:"▾"}
-.sources{margin-top:48px;font-size:14px;color:var(--ink2)}
+.sources{margin-top:48px;font-size:13.5px;color:var(--ink2)}
+/* rule 3: a word's plain meaning where it first shows, its basics one tap away */
+button.gl{font:inherit;color:var(--cyan);background:none;border:0;border-bottom:1px dashed var(--cyan);padding:0;cursor:pointer;min-height:0}
+button.gl:hover,button.gl[aria-expanded="true"]{color:var(--phosphor);border-bottom-color:var(--phosphor)}
+.gl-m{color:var(--ink2)}
+.gl-box{margin:6px 0 12px;padding:10px 12px;border:1px dashed var(--cyan);background:var(--bg2);font-size:13.5px;color:var(--ink);max-width:75ch}
+.gl-box b{color:var(--cyan)}
+.gl-box a{display:inline-block;margin-top:4px;font-size:12.5px}
+dl.words{margin:8px 0;display:grid;gap:8px}
+dl.words .w{display:grid;grid-template-columns:minmax(8em,14em) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+dl.words dt{color:var(--cyan);font-weight:700}
+dl.words dd{margin:0}
+dl.words .means{display:block;color:var(--phosphor)}
+dl.words .basics{display:block;color:var(--ink);margin-top:2px}
+/* rule 4: why this, not that */
+ol.tradeoffs{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}
+li.to{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px;border:1px solid var(--line);background:var(--bg2)}
+li.to .this,li.to .not{font-weight:700}
+li.to .this{color:var(--phosphor)}
+li.to .not{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--red)}
+li.to .k{display:inline-block;min-width:4.5em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--phosphor);padding:0 5px;margin-right:8px;text-decoration:none}
+li.to .not .k{background:var(--red)}
+li.to .whynot{grid-column:1 / -1;margin:0;color:var(--ink)}
+li.to .whynot b{color:var(--amber)}
+li.to .see{grid-column:1 / -1;font-size:12.5px}
+/* rule 5: numbers as pictures */
+figure.pic{margin:14px 0 18px;padding:12px 14px;border:1px solid var(--ink2);background:var(--bg2)}
+figure.pic figcaption{color:var(--phosphor);font-weight:700;margin:0 0 8px}
+ul.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;padding:0;list-style:none;font-size:12.5px;color:var(--ink2)}
+ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background:var(--k)}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(6em,11em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:12.5px}
+.brow>span{color:var(--ink)}
+.brow>b{text-align:right;color:var(--phosphor);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt{display:grid;gap:3px}
+.bt i{display:block;height:10px;width:max(3px,var(--w));background:var(--k)}
+.bt i.before{--k:var(--dim)}
+.bt i.after{--k:var(--phosphor);box-shadow:var(--glow)}
+.track{display:flex;height:22px;background:var(--line)}
+.track i{display:block;height:100%;min-width:3px;width:var(--w);background:var(--k)}
+.trow{display:grid;grid-template-columns:minmax(6em,11em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:12.5px;margin:4px 0}
+.trow>b{color:var(--phosphor);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pline{margin:8px 0 0;font-size:13px;max-width:80ch}
+.pline>span:first-child{display:inline-block;min-width:4.5em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--amber);padding:0 5px;margin-right:8px;text-align:center}
+.pline.scope>span:first-child{background:var(--cyan)}
+.pline.src{color:var(--ink2)}
+.pline.src>span:first-child{background:var(--dim);color:var(--ink)}
+/* rule 6: a build, drawn */
+.areas{display:grid;gap:8px;margin:8px 0 16px}
+.area{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+.area>b{color:var(--phosphor)}
+.area .bt{grid-column:2}
+.area>em{font-style:normal;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.area .means,.area .shrink,.area .tests{grid-column:1 / -1;font-size:12.5px}
+.area .means{color:var(--ink)}
+.area .shrink{color:var(--amber)}
+.area .shrink::before{content:"could shrink › ";color:var(--ink2)}
+.area .tests{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;color:var(--ink2)}
+.area .tests .track{height:8px}
+.homes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:8px 0 14px}
+.home h3 small{display:block;color:var(--ink2);font-weight:400;font-size:12px}
+.layers{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.layers li{padding:8px 10px;border:1px solid var(--phosphor);background:var(--bg2);font-size:12.5px}
+.layers li+li{margin-top:22px;position:relative}
+.layers li+li::before{content:"↓";position:absolute;top:-21px;left:50%;color:var(--ink2)}
+.layers li b{display:block;color:var(--phosphor);font-size:13.5px}
+.layers li.same{border-style:dashed;border-color:var(--cyan)}
+.layers li.same b{color:var(--cyan)}
+/* rule 8: your questions, answered on this page */
+.ans{margin:14px 0;padding:12px 14px;border:1px solid var(--cyan);background:var(--bg2)}
+.ans .asked{margin:0 0 6px;color:var(--cyan)}
+.ans .asked span{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--cyan);padding:0 5px;margin-right:8px}
+.ans .asked time{color:var(--ink2);font-size:12px;margin-left:6px}
+.ans .answer{margin:0}
+.ans .settled{margin:8px 0 0;color:var(--phosphor);font-weight:700}
+.see{font-size:13px}
 @media (max-width:820px){ .kd{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:640px){
-  /* standards: each row stacks, the rule and its result on one line, then where and the note */
   table.std thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   table.std,table.std tbody{display:block}
-  table.std tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.std tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px;border-bottom:1px solid var(--line)}
   table.std th,table.std td{display:block;padding:0;border:0}
   table.std td:nth-child(2){text-align:right}
   table.std td:nth-child(3),table.std td:nth-child(4){grid-column:1 / -1;color:var(--ink2)}
-  main{padding:0 16px 60px}
-  h1{font-size:26px}
-  h2{font-size:21px;margin-top:40px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
+  main{padding:0 14px 60px}
+  h2{font-size:19px;margin-top:40px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi .v{font-size:20px}
   .btns button,.opt{flex:1 1 100%}
   .flow{grid-template-columns:1fr}
   .flow .arr{transform:rotate(90deg);height:28px}
-  /* end to end: one column, each step names its lane */
   .e2e{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
   .e2e .lane{display:none}
   .e2e .step,.e2e .hop{grid-column:1}
   .e2e .step{margin:0}
-  .e2e .step .ln{position:static;width:auto;height:auto;display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lc)}
+  .e2e .step .ln{position:static;width:auto;height:auto;display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lc)}
   .e2e .hop{min-height:40px}
   .e2e .w{inset:0 auto 0 22px}
   .e2e .hop .w::before{left:0;right:auto;height:100%;border-left-width:2px;border-right-width:0}
@@ -254,30 +353,45 @@ details[open]>summary::before{content:"▾"}
   .dl{grid-template-columns:22px 34px 34px 14px minmax(0,1fr)}
   .dl.gap{grid-template-columns:22px minmax(0,1fr)}
   .rc{margin-left:8px}
+  li.to{grid-template-columns:minmax(0,1fr)}
+  .brow,.trow{grid-template-columns:minmax(0,1fr) auto}
+  .brow .bt,.trow .track{grid-column:1 / -1;grid-row:2}
+  .area{grid-template-columns:minmax(0,1fr) auto}
+  .area .bt{grid-column:1 / -1;grid-row:2}
+  .homes{grid-template-columns:minmax(0,1fr)}
+  dl.words .w{grid-template-columns:minmax(0,1fr)}
 }
-@media print{.btns,.opts,.say-status{display:none}}
+@media print{.btns,.opts,.say-status{display:none} body::after{display:none}}
 </style>
 </head>
 <body>
 <main>
+<div class="prompt" data-ss-id="prompt">
+  <span><b>{{run.reviewer}}@{{repo name}}</b> :~$ review {{subject}}<span class="cur" aria-hidden="true"></span></span>
+  <!-- One link per section the page has, in page order; fill.mjs drops those whose section is gone. -->
+  <nav aria-label="Parts of this review"><a href="#answers">answers</a> <a href="#flow">flow</a> <a href="#why">why</a> <a href="#numbers">numbers</a> <a href="#build">build</a> <a href="#diffs">code</a> <a href="#findings">findings</a> <a href="#words">words</a></nav>
+</div>
 <header>
   <!-- since_sha set: add " · new commits since {{run.since_sha, 7 characters}}" before </p> -->
-  <p class="kicker" data-ss-id="kicker">Code review · {{pr.repo}} #{{pr.number}} · <time datetime="{{run.at}}">{{run.at as 7 Dec 2026}}</time></p>
-  <h1 data-ss-id="headline">{{headline}}</h1>
+  <p class="kicker" data-ss-id="kicker">Code review · {{subject}} · <time datetime="{{run.at}}">{{run.at as 7 Dec 2026}}</time></p>
+  <p class="ask" data-ss-id="ask">{{ask}}</p>
+  <!-- shout: one or two lines, each 24 characters at most; the second is amber. One line: drop the sub span. -->
+  <h1 data-ss-id="headline"><span>{{shout.0}}</span><span class="sub">{{shout.1}}</span></h1>
+  <p class="why" data-ss-id="story">{{story}}</p>
 
   <!-- verdict: merge → class v-merge, "✓ Merge"; fix → v-fix, "✎ Send fixes"; hold → v-hold, "⏸ Hold" -->
   <div class="decide v-merge" data-ss-id="decide" role="group" aria-label="Your decision on this pull request">
     <div class="decide-top">
-      <span class="verdict">✓ Merge</span>
+      <span class="verdict">✓ {{merge word}}</span>
       <!-- the PR's own title can hold code names, so it sits in title="" and in "How this review ran" -->
-      <a class="pr" href="{{pr.url}}" title="{{pr.title}}">The pull request, #{{pr.number}} ↗</a>
+      <a class="pr" href="{{pr.url}}" title="{{pr.title}}">{{change link}} ↗</a>
     </div>
     <!-- Three buttons, always all three. Add class="pick" to the verdict's button only.
          Each button's title is exactly its data-ss-say line. {{head7}} = pr.head_sha, 7 characters. -->
     <div class="btns">
-      <button type="button" class="pick" data-ss-say="Merge {{pr.repo}}#{{pr.number}} at {{head7}}" title="Merge {{pr.repo}}#{{pr.number}} at {{head7}}">Merge</button>
-      <button type="button" data-ss-say="Send fixes for {{pr.repo}}#{{pr.number}} at {{head7}}" title="Send fixes for {{pr.repo}}#{{pr.number}} at {{head7}}">Send fixes</button>
-      <button type="button" data-ss-say="Hold {{pr.repo}}#{{pr.number}} at {{head7}}" title="Hold {{pr.repo}}#{{pr.number}} at {{head7}}">Hold</button>
+      <button type="button" class="pick" data-ss-say="Merge {{ref}}" title="Merge {{ref}}">{{merge word}}</button>
+      <button type="button" data-ss-say="Send fixes for {{ref}}" title="Send fixes for {{ref}}">Send fixes</button>
+      <button type="button" data-ss-say="Hold {{ref}}" title="Hold {{ref}}">Hold</button>
     </div>
     <p class="say-status" role="status" aria-live="polite">A tap tells the reviewing agent. Nothing is merged or sent until you tap.</p>
     <!-- OPTIONAL: only when an item needs you (choices). decided = items in decisions; the link goes to the first
@@ -292,12 +406,29 @@ details[open]>summary::before{content:"▾"}
     <a class="kpi" href="#map"><div class="v"><span class="plus">+{{numbers.added, 1,234}}</span> <span class="minus">−{{numbers.removed, 1,234}}</span></div><div class="l"><span class="stat" data-add="{{numbers.added}}" data-del="{{numbers.removed}}"></span>{{numbers.files}} files changed</div></a>
     <a class="kpi good" href="#{{first open}}"><div class="v">{{open}}</div><div class="l">Need your decision</div></a>
     <a class="kpi" href="#run"><div class="v">{{numbers.tests}}</div><div class="l">Tests</div></a>
-    <a class="kpi out" href="{{pr.url}}/checks"><div class="v">{{numbers.ci}}</div><div class="l">Checks on GitHub</div></a>
+    <a class="kpi out" href="{{checks url}}"><div class="v">{{numbers.ci}}</div><div class="l">Checks on GitHub</div></a>
   </nav>
 </header>
 
+<!-- OPTIONAL: only when review.json has answers; else delete from here to END answers. Newest first. -->
+<section data-ss-section="answers" id="answers">
+  <h2 data-ss-id="ans-h">{{answers, count}} of your questions, answered here</h2>
+  <p data-ss-id="ans-p">Each answers a comment you left, so nothing sends you to another page.</p>
+  <!-- COPY answer: one per answers item, newest first. show: the pictures and choices it names, drawn inside it.
+       settles set: the "settled" line; else delete it. No choices: the CHOICE comment goes. -->
+  <article class="ans" id="ans-{{id}}" data-ss-id="ans-{{id}}">
+    <p class="asked"><span>you asked</span>“{{asked}}”<time datetime="{{at}}">{{at as 7 Dec}}</time></p>
+    <p class="answer">{{answer}}</p>
+    <!-- SHOW -->
+    <p class="settled">Settled by your comment: {{settles.decision}}. <a href="#{{settles.anchor}}">Marked on the call ↓</a></p>
+    <!-- CHOICE -->
+  </article>
+  <!-- END answer -->
+</section>
+<!-- END answers -->
+
 <section data-ss-section="story">
-  <h2 data-ss-id="story-h">What changed, and why</h2>
+  <h2 data-ss-id="story-h">What changed, and where</h2>
   <!-- OPTIONAL: only when review.json has diagram; else delete this div. Text keeps its line breaks.
        aria-label: one plain sentence saying what changes from before to after. -->
   <div class="flow" role="img" aria-label="{{one sentence: before to after}}" data-ss-id="diagram">
@@ -323,7 +454,6 @@ details[open]>summary::before{content:"▾"}
     </details>
   </figure>
 
-  <p data-ss-id="story">{{story}}</p>
   <!-- OPTIONAL: only when review.json has split; else delete from here to END split. -->
   <h3 data-ss-id="split-h" style="margin-top:24px">Split it into {{split.parts, count}} pull requests</h3>
   <p data-ss-id="split-p">{{split.why}}</p>
@@ -364,7 +494,90 @@ details[open]>summary::before{content:"▾"}
   </ol>
 </section>
 
-<section data-ss-section="diffs">
+<!-- OPTIONAL: only when review.json has tradeoffs; else delete from here to END tradeoffs. -->
+<section data-ss-section="tradeoffs" id="why">
+  <h2 data-ss-id="why-h">Why this, not that: {{tradeoffs, count}} choices</h2>
+  <p data-ss-id="why-p">Each choice this change makes, the obvious other way, and why not.</p>
+  <ol class="tradeoffs" data-ss-id="why-list">
+    <!-- COPY tradeoff: one per tradeoffs item. diff set: the see link to it; else delete the link. -->
+    <li class="to" id="why-{{id}}" data-ss-id="why-{{id}}">
+      <div class="this"><span class="k">this</span>{{this}}</div>
+      <div class="not"><span class="k">not</span>{{not_that}}</div>
+      <p class="whynot"><b>why not ›</b> {{why_not}}</p>
+      <a class="see" href="#diff-{{diff}}">In the code ↓</a>
+    </li>
+    <!-- END tradeoff -->
+  </ol>
+</section>
+<!-- END tradeoffs -->
+
+<!-- OPTIONAL: only when review.json has pictures not drawn in an answer; else delete from here to END pictures. -->
+<section data-ss-section="numbers" id="numbers">
+  <h2 data-ss-id="num-h">The numbers, drawn</h2>
+  <p data-ss-id="num-p">Each picture says what was measured, where, and why it came out that way.</p>
+  <!-- One picture per pictures item not named in an answer's show (those are drawn inside the answer).
+       w = the value ÷ the picture's largest value × 100, as a %. -->
+  <!-- COPY picture-bars: kind bars. One brow per rows item; no before: drop its before bar and " → ". -->
+  <figure class="pic" id="pic-{{id}}" data-ss-id="pic-{{id}}">
+    <figcaption>{{title}}</figcaption>
+    <ul class="key" aria-hidden="true"><li><i style="--k:var(--dim)"></i>{{before_label}}</li><li><i style="--k:var(--phosphor)"></i>{{after_label}}</li></ul>
+    <div class="bars" role="img" aria-label="{{alt}}">
+      <!-- COPY brow: one per rows item -->
+      <div class="brow"><span>{{label}}</span><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><b>{{before}} → {{after}} {{unit}}</b></div>
+      <!-- END brow -->
+    </div>
+    <p class="pline"><span>why</span>{{why}}</p>
+    <p class="pline scope"><span>scope</span>{{scope}}</p>
+    <p class="pline src"><span>source</span>{{source}}</p>
+  </figure>
+  <!-- END picture-bars -->
+  <!-- COPY picture-split: kind split, where the time (or size) goes. One trow per tracks item, all on one scale;
+       part k takes colour --c(k+1). The key lists the parts of the first track. -->
+  <figure class="pic" id="pic-{{id}}" data-ss-id="pic-{{id}}">
+    <figcaption>{{title}}</figcaption>
+    <ul class="key" aria-hidden="true">
+      <!-- COPY key: one per part -->
+      <li><i style="--k:var(--c{{k}})"></i>{{part}}</li>
+      <!-- END key -->
+    </ul>
+    <div role="img" aria-label="{{alt}}">
+      <!-- COPY trow: one per tracks item -->
+      <div class="trow"><span>{{label}}</span><span class="track">{{segments}}</span><b>{{total}} {{unit}}</b></div>
+      <!-- END trow -->
+    </div>
+    <p class="pline"><span>why</span>{{why}}</p>
+    <p class="pline scope"><span>scope</span>{{scope}}</p>
+    <p class="pline src"><span>source</span>{{source}}</p>
+  </figure>
+  <!-- END picture-split -->
+</section>
+<!-- END pictures -->
+
+<!-- OPTIONAL: only when review.json has build_map (kind build); else delete from here to END build. -->
+<section data-ss-section="build" id="build">
+  <h2 data-ss-id="build-h">{{build_map.title}}</h2>
+  <p data-ss-id="build-p">Every area of the code: what it is, its lines, its tests, and what could shrink.</p>
+  <div class="areas" data-ss-id="areas">
+    <!-- COPY area: one per build_map.areas item, most lines first. -->
+    <!-- w = lines ÷ the most lines of any area (before or after) × 100, as a %; no lines_before: drop the before bar and " → ".
+         Tests: u and g = unit and integration ÷ their sum × 100; no tests in it: "no tests" and drop the track. -->
+    <div class="area" id="area-{{n}}"><b>{{name}}</b><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><em>{{lines_before, 1,234}} → {{lines, 1,234}} lines</em><span class="means">{{means}}</span><span class="tests"><span>tests: {{unit}} unit · {{integration}} integration</span><span class="track"><i style="--w:{{u}}%;--k:var(--amber)"></i><i style="--w:{{g}}%;--k:var(--phosphor)"></i></span></span><span class="shrink">{{could_shrink}}</span></div>
+    <!-- END area -->
+  </div>
+  <h3 data-ss-id="homes-h">{{build_map.homes_title}}</h3>
+  <div class="homes" data-ss-id="homes">
+    <!-- COPY home: one per build_map.homes item (local first, then deployed). A layer the two homes share: class "same". -->
+    <div class="home"><h3>{{name}}<small>{{where}}</small></h3><ol class="layers">
+      <!-- COPY layer: one per layers item, top (what calls in) to bottom (what stores); class "same" when the other home has a layer of the same name. -->
+      <li><b>{{name}}</b>{{does}}</li>
+      <!-- END layer -->
+    </ol></div>
+    <!-- END home -->
+  </div>
+</section>
+<!-- END build -->
+
+<section data-ss-section="diffs" id="diffs">
   <h2 data-ss-id="diffs-h">{{count}} changes to read, those that need you first</h2>
   <p data-ss-id="diffs-p">Each says what the code is, then shows it. Numbered notes point at their lines; findings sit under theirs.</p>
 
@@ -377,7 +590,9 @@ details[open]>summary::before{content:"▾"}
   <article class="kd-a" id="diff-{{id}}" data-ss-id="diff-{{id}}">
     <!-- "Needs you" tag only when needs_you; the choice block only when it has choices. -->
     <h3>{{title}} <span class="tag you">Needs you</span></h3>
+    <span class="step-l">the problem</span>
     <p class="kd-context">{{context}}</p>
+    <span class="step-l">the code</span>
     <div class="kd">
       <div class="diff">
         <div class="file-head"><span class="fname">{{path}}</span></div>
@@ -402,6 +617,7 @@ details[open]>summary::before{content:"▾"}
         <!-- END note -->
       </ol>
     </div>
+    <!-- WHY: one line per tradeoffs item whose diff is this one: "Why this, not that: <this>, not <not_that> ↑" linking #why-<id>. -->
     <!-- CHOICE: the choice block, as in the finding card below, for this diff (cid = its id) -->
   </article>
   <!-- END key-diff -->
@@ -448,16 +664,17 @@ details[open]>summary::before{content:"▾"}
            aria-pressed="true" on the button whose words are decisions[cid]; none match: on "Your own…", and the "You decided" line.
            "Your own…" has no title: in Spacesheep its line goes into the chat box, for the person to finish and send. -->
       <div class="choose" role="group" aria-label="Your decision on {{cid}}" data-ss-id="choose-{{cid}}">
-        <p class="q">{{question}}<small>★ the reviewer's pick</small></p>
+        <p class="q">your call › {{question}}<small>★ the reviewer's pick</small></p>
         <div class="opts">
           <!-- COPY option: one per choices.options item -->
-          <button type="button" class="opt pick" data-ss-say="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: {{text}}" title="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: {{text}}" aria-pressed="false">{{text}}</button>
+          <button type="button" class="opt pick" data-ss-say="Decide {{cid}} on {{ref}}: {{text}}" title="Decide {{cid}} on {{ref}}: {{text}}" aria-pressed="false">{{text}}<small>{{does}}</small></button>
           <!-- END option -->
-          <button type="button" class="opt" data-ss-say="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: Can wait" title="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: Can wait" aria-pressed="false">Can wait</button>
-          <button type="button" class="opt" data-ss-say="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: Not an issue" title="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}: Not an issue" aria-pressed="false">Not an issue</button>
-          <button type="button" class="opt own" data-ss-say="Decide {{cid}} on {{pr.repo}}#{{pr.number}} at {{head7}}:" aria-pressed="false">Your own…</button>
+          <button type="button" class="opt" data-ss-say="Decide {{cid}} on {{ref}}: Can wait" title="Decide {{cid}} on {{ref}}: Can wait" aria-pressed="false">Can wait</button>
+          <button type="button" class="opt" data-ss-say="Decide {{cid}} on {{ref}}: Not an issue" title="Decide {{cid}} on {{ref}}: Not an issue" aria-pressed="false">Not an issue</button>
+          <button type="button" class="opt own" data-ss-say="Decide {{cid}} on {{ref}}:" aria-pressed="false">Your own…</button>
         </div>
-        <!-- decisions[cid] set: --><p class="chose">You decided: {{decision}}</p>
+        <p class="pick-why"><b>★ why ›</b> {{why}}</p>
+        <!-- decisions[cid] set: --><p class="chose">You decided{{by comment}}: {{decision}}</p>
         <p class="say-status" role="status" aria-live="polite"></p>
       </div>
       <!-- END choice -->
@@ -479,15 +696,33 @@ details[open]>summary::before{content:"▾"}
   </details>
 </section>
 
+<!-- OPTIONAL: only when review.json has terms; else delete from here to END words. -->
+<section data-ss-section="words" id="words">
+  <h2 data-ss-id="words-h">{{terms, count}} words on this page</h2>
+  <p data-ss-id="words-p">Each part's name, in plain words, then the basics. Tap one where it first shows to open its basics there.</p>
+  <dl class="words" data-ss-id="words">
+    <!-- COPY term: one per terms item, in the order they first show on the page. slug: lowercase, a-z0-9 and -. -->
+    <div class="w" id="term-{{slug}}" data-term="{{term}}" data-aka="{{aka}}"><dt>{{term}}</dt><dd><span class="means">{{means}}</span><span class="basics">{{basics}}</span></dd></div>
+    <!-- END term -->
+  </dl>
+</section>
+<!-- END words -->
+
 <details class="sources" id="run" data-ss-id="run"><summary>How this review ran</summary>
   <ul class="plain">
     <li>Reviewed at {{run.at}} by {{run.reviewer}}, with {{run.models, joined}}.</li>
     <li>Tests: {{numbers.tests}}. Checks on GitHub: {{numbers.ci}}.</li>
-    <li>Pull request: {{pr.title}}.</li>
+    <li>{{change noun}}: {{pr.title}}.</li>
     <li>Head {{head7}} on {{pr.base}}; author {{pr.author}}.</li>
     <!-- since_sha set: --><li>Only commits since {{run.since_sha, 7 characters}}.</li>
     <!-- github_review_url set: --><li><a href="{{github_review_url}}">The review on GitHub ↗</a></li>
     <!-- posted_as set: --><li>Posted on GitHub as {{run.posted_as}}.</li>
+  </ul>
+  <p>Before posting, the reviewer asked of each term, number and choice: would you ask what it is, why not the other way, or for a picture? Each yes is answered here:</p>
+  <ul class="plain" data-ss-id="self-check">
+    <!-- COPY check: one per self_check item. -->
+    <li>{{item}}: “{{would_ask}}” → <a href="#{{anchor}}">{{answered_by}}</a></li>
+    <!-- END check -->
   </ul>
 </details>
 
@@ -618,6 +853,43 @@ document.querySelectorAll(".diff").forEach((wrap) => {
     r.querySelector(".p").innerHTML = `<a class="pin" href="#${CSS.escape(li.id)}" aria-label="Note ${i + 1}">${i + 1}</a>`;
   });
 });
+
+// Rule 3: each word in "words on this page" gets its plain meaning where it first shows in the prose, and
+// a tap there opens its basics in place. It reads the words from the page's own list (#words), wraps only
+// text nodes, and builds every element with textContent, so no page text ever becomes markup.
+{
+  const SKIP = "#words, a, button, summary, h1, h2, h3, code, pre, .dt, .pill, .prompt, .kicker, .ask, .tag, .f-where, figcaption, .key, [aria-hidden=true]";
+  const words = [...document.querySelectorAll("#words .w[data-term]")];
+  const re = (t) => new RegExp(`(^|[^\\w-])(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, "i");
+  const texts = () => {
+    const out = [], w = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.trim() && !n.parentElement.closest(SKIP)) out.push(n);
+    return out;
+  };
+  words.forEach((w, i) => {
+    const names = [w.dataset.term, ...(w.dataset.aka || "").split("|")].filter(Boolean);
+    for (const node of texts()) {
+      const m = names.map((t) => node.nodeValue.match(re(t))).find(Boolean);
+      if (!m) continue;
+      const at = m.index + m[1].length, word = m[2];
+      const after = node.splitText(at); after.nodeValue = after.nodeValue.slice(word.length);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "gl"; b.textContent = word; b.setAttribute("aria-expanded", "false");
+      const means = document.createElement("span");
+      means.className = "gl-m"; means.textContent = ` (${w.querySelector(".means").textContent})`;
+      after.before(b, means);
+      const box = document.createElement("div");
+      box.className = "gl-box"; box.id = `gl-${i}`; box.hidden = true;
+      const h = document.createElement("b"); h.textContent = `${word}: `;
+      const all = document.createElement("a"); all.href = `#${w.id}`; all.textContent = "Every word on this page ↓";
+      box.append(h, w.querySelector(".basics").textContent, document.createElement("br"), all);
+      b.setAttribute("aria-controls", box.id);
+      (b.closest("p, li, td, dd, .does, .f-body, .kd-context") || b.parentElement).after(box);
+      b.addEventListener("click", () => { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); });
+      break;
+    }
+  });
+}
 
 // A jump to a closed fold (How this review ran, more findings, more files) opens it.
 const openTo = () => {
