@@ -165,7 +165,13 @@ a.mk.kd{color:var(--cyan);border-color:var(--cyan)}
 .tag.pass{color:var(--phosphor)}
 /* key diffs: the problem, the code with notes pinned to lines, your call */
 .part-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:40px 0 0}
-article.kd-a{margin-top:28px}
+.kd-a{margin-top:28px}
+details.kd-a{margin-top:12px;border-top:1px solid var(--line)}
+details.kd-a>summary{display:flex;align-items:baseline;min-height:44px;cursor:pointer;padding-top:8px}
+details.kd-a>summary h3{display:inline;margin:0;font-size:inherit}
+details.kd-a>summary small{margin-left:auto;padding-left:12px;color:var(--ink2);font-size:12.5px;white-space:nowrap}
+details.psrc{margin:6px 0 0;font-size:12.5px;color:var(--ink2)}
+details.psrc>summary{display:inline-flex;min-height:28px;align-items:center;cursor:pointer}
 .step-l{display:block;margin:12px 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 .kd-context{color:var(--ink);margin:0 0 10px;max-width:75ch}
 .kd{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
@@ -186,7 +192,8 @@ article.kd-a{margin-top:28px}
 .c .k{color:var(--sx-key)}.c .t{color:var(--sx-str)}.c .m{color:var(--sx-com);font-style:italic}.c .u{color:var(--sx-num)}.c .f{color:var(--sx-fn)}.c .y{color:var(--sx-type)}
 .dl.gap{background:var(--hunk);color:var(--cyan);grid-template-columns:104px minmax(0,1fr)}
 a.pin,ol.kd-notes li::before{display:inline-grid;place-items:center;width:20px;height:20px;background:var(--amber);color:var(--ground);font:800 11px/1 var(--font);text-decoration:none}
-ol.kd-notes{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:13.5px;line-height:1.45;counter-reset:n}
+details.kd-nf>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--phosphor);font-size:13.5px}
+ol.kd-notes{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:10px;font-size:13.5px;line-height:1.45;counter-reset:n}
 ol.kd-notes li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;counter-increment:n}
 ol.kd-notes li::before{content:counter(n);margin-top:1px}
 ol.kd-notes li.whole::before{background:var(--bg2);color:var(--ink2);border:1px solid var(--line)}
@@ -231,6 +238,10 @@ td code{white-space:nowrap;overflow-wrap:normal}
 .f-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
 .f-where{font-size:12px;color:var(--ink2);overflow-wrap:anywhere}
 .f-body{margin:0 0 4px}
+details.f-more>summary{cursor:pointer;display:block}
+details.f-more>summary::before{display:inline-block}
+details.f-more>summary span{color:var(--ink2);font-size:12.5px;white-space:nowrap}
+details.f-more[open]>summary span{display:none}
 .f-meta{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;font-size:12px;color:var(--ink2)}
 .f-meta a{font-size:13px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .inline-h{margin:12px 0 4px;color:var(--ink2);font-size:14px}
@@ -261,15 +272,17 @@ dl.words .means{margin:0;color:var(--phosphor)}
 dl.words .basics{margin:2px 0 0;color:var(--ink)}
 /* rule 4: why this, not that */
 .tradeoffs{margin:8px 0;display:grid;gap:10px}
-div.to{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px;border:1px solid var(--line);background:var(--bg2)}
-div.to .this,div.to .not{font-weight:700}
-div.to .this{color:var(--phosphor)}
-div.to .not{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--red)}
-div.to .k{display:inline-block;min-width:4.5em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--phosphor);padding:0 5px;margin-right:8px;text-decoration:none}
-div.to .not .k{background:var(--red)}
-div.to .whynot{grid-column:1 / -1;margin:0;color:var(--ink)}
-div.to .whynot b{color:var(--amber)}
-div.to .see{grid-column:1 / -1;font-size:12.5px}
+details.to{padding:4px 12px;border:1px solid var(--line);background:var(--bg2)}
+details.to>summary{display:grid;grid-template-columns:1.2em minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:start;min-height:44px;padding:8px 0;cursor:pointer}
+details.to .this,details.to .not{font-weight:700}
+details.to .this{color:var(--phosphor)}
+details.to .not{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--red)}
+details.to>p,details.to>a{margin:0 0 10px calc(1.2em + 12px)}
+details.to .k{display:inline-block;min-width:4.5em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--phosphor);padding:0 5px;margin-right:8px;text-decoration:none}
+details.to .not .k{background:var(--red)}
+details.to .whynot{color:var(--ink)}
+details.to .whynot b{color:var(--amber)}
+details.to .see{display:inline-block;font-size:12.5px}
 /* rule 5: numbers as pictures */
 figure.pic{margin:14px 0 18px;padding:12px 14px;border:1px solid var(--ink2);background:var(--bg2)}
 figure.pic figcaption{color:var(--phosphor);font-weight:700;margin:0 0 8px}
@@ -294,12 +307,12 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 .pline.src>span:first-child{background:var(--dim);color:var(--ink)}
 /* rule 6: a build, drawn */
 .areas{display:grid;gap:8px;margin:8px 0 16px}
-.area{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
-.area>p{margin:0}
+.area{font-size:13px;border-top:1px solid var(--line)}
+.area>summary{display:grid;grid-template-columns:1.2em minmax(8em,13em) minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:44px;padding:6px 0;cursor:pointer}
 .area .an{color:var(--phosphor);font-weight:700}
-.area .bt{grid-column:2}
 .area .al{color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.area .means,.area .shrink,.area .tests{grid-column:1 / -1;font-size:12.5px}
+.area>p{margin:0 0 6px 1.2em;font-size:12.5px}
+.area i.sw{display:inline-block;width:10px;height:10px;margin:0 4px 0 2px;background:var(--k);vertical-align:-1px}
 .area .means{color:var(--ink)}
 .area .shrink{color:var(--amber)}
 .area .shrink::before{content:"could shrink › ";color:var(--ink2)}
@@ -354,11 +367,12 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
   .dl{grid-template-columns:22px 34px 34px 14px minmax(0,1fr)}
   .dl.gap{grid-template-columns:22px minmax(0,1fr)}
   .rc{margin-left:8px}
-  div.to{grid-template-columns:minmax(0,1fr)}
+  details.to>summary{grid-template-columns:1.2em minmax(0,1fr)}
+  details.to .not{grid-column:2}
   .brow,.trow{grid-template-columns:minmax(0,1fr) auto}
   .brow .bt,.trow .track{grid-column:1 / -1;grid-row:2}
-  .area{grid-template-columns:minmax(0,1fr) auto}
-  .area .bt{grid-column:1 / -1;grid-row:2}
+  .area>summary{grid-template-columns:1.2em minmax(0,1fr) auto}
+  .area .bt{grid-column:2 / -1;grid-row:2}
   .homes{grid-template-columns:minmax(0,1fr)}
   dl.words .w{grid-template-columns:minmax(0,1fr)}
 }
@@ -387,7 +401,9 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
       <!-- the PR's own title can hold code names, so it sits in title="" and in "How this review ran" -->
       <a class="pr" href="{{pr.url}}" title="{{pr.title}}">{{change link}} ↗</a>
     </div>
-    <!-- Three buttons, always all three. Add class="pick" to the verdict's button only.
+    <!-- Three buttons, always all three, while the PR is open. Add class="pick" to the verdict's button only.
+         pr.state merged or closed: two buttons instead, "Fix in a follow-up" (data-ss-say "Follow up on {{ref}}")
+         and "Fine as is" (data-ss-say "Fine as is: {{ref}}"); merge picks Fine as is, fix picks Fix in a follow-up; hold can't be. 
          Each button's title is exactly its data-ss-say line. {{head7}} = pr.head_sha, 7 characters. -->
     <div class="btns">
       <button type="button" class="pick" data-ss-say="Merge {{ref}}" title="Merge {{ref}}">{{merge word}}</button>
@@ -432,7 +448,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
 <section data-ss-section="flow" id="flow">
   <h2 data-ss-id="flow-h">{{flow.title}}</h2>
-  <p data-ss-id="flow-p">Each step says what it does. A pill names the file this pull request changes there; a red ✕ marks where a run stops.</p>
+  <p data-ss-id="flow-p">A pill names the file this pull request changes there; a red ✕ marks where a run stops.</p>
   <!-- From flow. lanes = flow.lanes count; rows = 2 × steps − 1. -->
   <ol class="e2e" data-ss-id="flow" style="--lanes:{{lanes}};--rows:{{rows}}" aria-label="{{flow.title}}">
     <!-- COPY flow-lane: one per flow.lanes item; l = its number from 1. -->
@@ -500,15 +516,15 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 <!-- OPTIONAL: only when review.json has tradeoffs; else delete from here to END tradeoffs. -->
 <section data-ss-section="tradeoffs" id="why">
   <h2 data-ss-id="why-h">Why this, not that: {{tradeoffs, count}} choices</h2>
-  <p data-ss-id="why-p">Each choice this change makes, the obvious other way, and why not.</p>
+  <p data-ss-id="why-p">Each choice made, and the obvious other way. Tap one for why not.</p>
   <div class="tradeoffs card" role="list" data-ss-id="why-list">
-    <!-- COPY tradeoff: one per tradeoffs item. diff set: the see link to it; else delete the link. -->
-    <div class="to" role="listitem" id="why-{{id}}" data-ss-id="why-{{id}}">
-      <div class="this"><span class="k">this</span>{{this}}</div>
-      <div class="not"><span class="k">not</span>{{not_that}}</div>
+    <!-- COPY tradeoff: one per tradeoffs item, folded: the summary is the choice, the fold says why not.
+         diff set: the see link to it; else delete the link. -->
+    <details class="to" role="listitem" id="why-{{id}}" data-ss-id="why-{{id}}">
+      <summary><span class="this"><span class="k">this</span>{{this}}</span><span class="not"><span class="k">not</span>{{not_that}}</span></summary>
       <p class="whynot"><b>why not ›</b> {{why_not}}</p>
       <a class="see" href="#diff-{{diff}}">In the code ↓</a>
-    </div>
+    </details>
     <!-- END tradeoff -->
   </div>
 </section>
@@ -517,7 +533,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 <!-- OPTIONAL: only when review.json has pictures not drawn in an answer; else delete from here to END pictures. -->
 <section data-ss-section="numbers" id="numbers">
   <h2 data-ss-id="num-h">The numbers, drawn</h2>
-  <p data-ss-id="num-p">Each picture says what was measured, where, and why it came out that way.</p>
+  <p data-ss-id="num-p">Each says what was measured, and why it came out that way.</p>
   <!-- One picture per pictures item not named in an answer's show (those are drawn inside the answer).
        w = the value ÷ the picture's largest value × 100, as a %. -->
   <!-- COPY picture-bars: kind bars. One brow per rows item; no before: drop its before bar and " → ". -->
@@ -531,7 +547,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
     </div>
     <p class="pline"><span>why</span>{{why}}</p>
     <p class="pline scope"><span>scope</span>{{scope}}</p>
-    <p class="pline src"><span>source</span>{{source}}</p>
+    <details class="psrc"><summary>source</summary><p>{{source}}</p></details>
   </figure>
   <!-- END picture-bars -->
   <!-- COPY picture-split: kind split, where the time (or size) goes. One trow per tracks item, all on one scale;
@@ -550,7 +566,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
     </div>
     <p class="pline"><span>why</span>{{why}}</p>
     <p class="pline scope"><span>scope</span>{{scope}}</p>
-    <p class="pline src"><span>source</span>{{source}}</p>
+    <details class="psrc"><summary>source</summary><p>{{source}}</p></details>
   </figure>
   <!-- END picture-split -->
 </section>
@@ -559,12 +575,14 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 <!-- OPTIONAL: only when review.json has build_map (kind build); else delete from here to END build. -->
 <section data-ss-section="build" id="build">
   <h2 data-ss-id="build-h">{{build_map.title}}</h2>
-  <p data-ss-id="build-p">Every area of the code: what it is, its lines, its tests, and what could shrink.</p>
+  <p data-ss-id="build-p">Tap an area for what it is, its tests and what could shrink.</p>
+  <ul class="key" aria-hidden="true"><li><i style="--k:var(--dim)"></i>lines before</li><li><i style="--k:var(--phosphor)"></i>lines after</li></ul>
   <div class="areas chart" data-ss-id="areas">
-    <!-- COPY area: one per build_map.areas item, most lines first. -->
+    <!-- COPY area: one per build_map.areas item, most lines first, folded: the summary is its name and lines,
+         the fold what it is, its tests and what could shrink. -->
     <!-- w = lines ÷ the most lines of any area (before or after) × 100, as a %; no lines_before: drop the before bar and " → ".
          Tests: u and g = unit and integration ÷ their sum × 100; no tests in it: "no tests" and drop the track. -->
-    <div class="area" id="area-{{n}}"><p class="an">{{name}}</p><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><p class="al">{{lines_before, 1,234}} → {{lines, 1,234}} lines</p><p class="means">{{means}}.</p><p class="tests"><span>Tests: {{unit}} unit, {{integration}} integration.</span><span class="track"><i style="--w:{{u}}%;--k:var(--amber)"></i><i style="--w:{{g}}%;--k:var(--phosphor)"></i></span></p><p class="shrink">{{could_shrink}}.</p></div>
+    <details class="area" id="area-{{n}}"><summary><span class="an">{{name}}</span><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><span class="al">{{lines_before, 1,234}} → {{lines, 1,234}} lines</span></summary><p class="means">{{means}}.</p><p class="tests"><span>Tests: <i class="sw" style="--k:var(--amber)"></i>{{unit}} unit, <i class="sw" style="--k:var(--cyan)"></i>{{integration}} integration.</span><span class="track"><i style="--w:{{u}}%;--k:var(--amber)"></i><i style="--w:{{g}}%;--k:var(--cyan)"></i></span></p><p class="shrink">{{could_shrink}}.</p></details>
     <!-- END area -->
   </div>
   <h3 data-ss-id="homes-h">{{build_map.homes_title}}</h3>
@@ -582,7 +600,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
 <section data-ss-section="diffs" id="diffs">
   <h2 data-ss-id="diffs-h">{{count}} changes to read, those that need you first</h2>
-  <p data-ss-id="diffs-p">Each says what the code is, then shows it. Numbered notes point at their lines; findings sit under theirs.</p>
+  <p data-ss-id="diffs-p">The problem, then the code. Tap a folded one to open it.</p>
 
   <!-- With 5+ key diffs over 2+ parts: put each part's diffs under one heading, needs_you parts first. -->
   <!-- COPY part-heading: one per part, before its diffs. Delete it with fewer diffs or one part. -->
@@ -591,7 +609,9 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
   <!-- COPY key-diff: one per key_diffs item, needs_you first, then review.json's order. -->
   <article class="kd-a" id="diff-{{id}}" data-ss-id="diff-{{id}}">
-    <!-- "Needs you" tag only when needs_you; the choice block only when it has choices. -->
+    <!-- "Needs you" tag only when needs_you; the choice block only when it has choices.
+         Not needs_you: fold it. <details class="kd-a"> in place of <article>, and <summary><h3>{{title}}</h3><small>the problem and the code ›</small></summary>
+         in place of the h3; those that need you stay open and come first. -->
     <h3>{{title}} <span class="tag you">Needs you</span></h3>
     <span class="step-l">the problem</span>
     <p class="kd-context">{{context}}</p>
@@ -613,12 +633,15 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
         </div>
         <!-- END inline-finding -->
       </div>
+      <!-- the notes, folded; no notes: delete this fold -->
+      <details class="kd-nf"><summary>{{notes, count}} on these lines</summary>
       <ol class="kd-notes">
         <!-- COPY note: one per notes item, in order; n counts from 1. data-line = its line
              (side LEFT: add data-side="LEFT"); line null: no data-line. -->
         <li id="note-{{id}}-{{n}}" data-line="{{line}}"><span>{{text}}</span></li>
         <!-- END note -->
       </ol>
+      </details>
     </div>
     <!-- WHY: one line per tradeoffs item whose diff is this one: "Why this, not that: <this>, not <not_that> ↑" linking #why-<id>. -->
     <!-- CHOICE: the choice block, as in the finding card below, for this diff (cid = its id) -->
@@ -628,7 +651,6 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
 <section data-ss-section="standards">
   <h2 data-ss-id="std-h">{{flags}} of {{count}} standards flagged</h2>
-  <p data-ss-id="std-p">The flags are findings below; the fold has every standard, with the line it's about.</p>
   <details class="more" data-ss-id="std-fold"><summary>Every standard, pass or flag</summary>
   <div class="scroll-x">
   <table class="std" data-ss-id="std-table">
@@ -704,7 +726,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 <!-- OPTIONAL: only when review.json has terms; else delete from here to END words. -->
 <section data-ss-section="words" id="words">
   <h2 data-ss-id="words-h">{{terms, count}} words on this page</h2>
-  <p data-ss-id="words-p">Each part's name in plain words, then its basics. Tap a word where it first shows to open them there.</p>
+  <p data-ss-id="words-p">Tap a word where it first shows for its basics.</p>
   <details class="more" data-ss-id="words-fold"><summary>All {{terms, count}} words, with their basics</summary>
   <dl class="words" data-ss-id="words">
     <!-- COPY term: one per terms item, in the order they first show on the page. slug: lowercase, a-z0-9 and -. -->
@@ -735,11 +757,13 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
 <section data-ss-section="limits">
   <h2 data-ss-id="lim-h">Not checked by this review</h2>
+  <details class="more" data-ss-id="lim-fold"><summary>{{not_checked, count}}</summary>
   <ul class="plain" data-ss-id="lim-list">
     <!-- COPY not-checked: one per not_checked item. Empty list: one item "Nothing left out." -->
     <li>{{not_checked[i]}}</li>
     <!-- END not-checked -->
   </ul>
+  </details>
 </section>
 </main>
 <script>
@@ -854,12 +878,19 @@ document.querySelectorAll(".diff").forEach((wrap) => {
     (r || table.lastElementChild || table).after(c);
   });
   // Notes: their number pinned to their line's gutter; the pin jumps to the note.
-  wrap.closest("article")?.querySelectorAll(".kd-notes li").forEach((li, i) => {
+  wrap.closest(".kd-a")?.querySelectorAll(".kd-notes li").forEach((li, i) => {
     const r = row(li.dataset.line, li.dataset.side);
     if (!r) { li.classList.add("whole"); return; }
     r.querySelector(".p").innerHTML = `<a class="pin" href="#${CSS.escape(li.id)}" aria-label="Note ${i + 1}">${i + 1}</a>`;
   });
 });
+
+// A link into a fold opens the fold, so a pin, a "Why this, not that ↑" or a self-check link lands on words, not a summary.
+{
+  const openTo = (id) => { let el = id && document.getElementById(id); for (; el; el = el.parentElement) if (el.tagName === "DETAILS") el.open = true; };
+  document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a) openTo(decodeURIComponent(a.hash.slice(1))); });
+  openTo(decodeURIComponent(location.hash.slice(1)));
+}
 
 // Rule 3: each word in "words on this page" gets its plain meaning where it first shows in the prose, and
 // a tap there opens its basics in place. It reads the words from the page's own list (#words), wraps only

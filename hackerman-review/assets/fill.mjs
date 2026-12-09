@@ -124,7 +124,13 @@ const fnd = (tpl, f) => {
   if (f.github_url) t = rep(t, "{{github_url}}", E(f.github_url));
   else if (!f.in_diff && r.github_review_url) t = rep(t, gh, `<a href="${E(r.github_review_url)}">In the review's summary ↗</a>`);
   else t = rep(t, gh, "<span>Not on GitHub yet</span>");
-  return t;
+  if (f.blocking) return t;
+  // A finding that doesn't need you shows its first sentence; a tap opens the rest, who found it and its link.
+  const [, first, more] = f.body.match(/^(.+?[.?!])\s+([A-Z0-9"“(`].*)$/s) || [, f.body, ""];
+  const meta = t.match(/\s*<div class="f-meta">.*?<\/div>/s)[0];
+  t = rep(t, meta, "");
+  return rep(t, `<p class="f-body">${E(f.body)}</p>`, `<details class="f-more"><summary class="f-body">${E(first)} <span>more ›</span></summary>` +
+    (more ? `<p class="f-body">${E(more)}</p>` : "") + meta + "</details>");
 };
 
 // The file map: the files this review points at (a key diff or a finding), else the biggest.
@@ -172,13 +178,16 @@ const kd = (tpl, d) => {
     if (note.side === "LEFT") li = rep(li, 'data-line="', 'data-side="LEFT" data-line="');
     return rep(li, "{{line}}", E(note.line));
   });
+  t = some(d.notes) ? rep(t, "{{notes, count}}", d.notes.length > 1 ? `${d.notes.length} notes` : "A note")
+    : sub(t, /\s*<details class="kd-nf">.*?<\/details>/s, "");
   t = rep(t, "diff-{{id}}", "diff-" + E(d.id));
-  t = rep(t, "{{title}}", E(d.title));
-  if (!d.needs_you) t = rep(t, ' <span class="tag you">Needs you</span>', "");
+  t = d.needs_you ? rep(t, "{{title}}", E(d.title))
+    : rep(rep(rep(t, '<article class="kd-a"', '<details class="kd-a"'), "</article>", "</details>"),
+      '<h3>{{title}} <span class="tag you">Needs you</span></h3>', `<summary><h3>${E(d.title)}</h3><small>the problem and the code ›</small></summary>`);
   t = sub(t, /<!-- CHOICE:.*?-->/s, d.needs_you ? choice(d.choices, d.id) : "");
   // a line back to each choice made in this code (rule 4)
   t = sub(t, /<!-- WHY:.*?-->/s, (r.tradeoffs || []).filter((x) => x.diff === d.id)
-    .map((x) => `<p class="kd-why"><a href="#why-${E(x.id)}">Why this, not that: ${E(x.this)}, not ${E(x.not_that)} ↑</a></p>`).join(""));
+    .map((x) => `<p class="kd-why"><a href="#why-${E(x.id)}">Why not ${E(x.not_that)}? ↑</a></p>`).join(""));
   t = rep(t, "{{context}}", E(d.context));
   t = rep(t, "{{path}}", E(d.path));
   t = rep(t, "{{patch}}", E(d.patch.replace(/^\n+|\n+$/g, "")));
@@ -280,6 +289,7 @@ if (some(sp)) {
   page = sub(page, /\s*<!-- OPTIONAL: only when review.json has split.*?<!-- END split -->/gs, "");
 }
 
+page = rep(page, "{{not_checked, count}}", some(r.not_checked) ? `${r.not_checked.length} thing${r.not_checked.length > 1 ? "s" : ""} it didn't check` : "Nothing left out");
 page = fillIn(page, "not-checked", some(r.not_checked) ? r.not_checked : ["Nothing left out."], (t, s) => rep(t, "{{not_checked[i]}}", E(s)));
 
 // ---- Hackerman's sections: answers, why this not that, pictures, the build map, words, the self-check ----
@@ -407,13 +417,22 @@ optional("terms", "words", some(r.terms), () => {
 // the verdict
 const v = r.verdict;
 const mergeWord = build ? "Accept" : "Merge";
-const label = { merge: `✓ ${mergeWord}`, fix: "✎ Send fixes", hold: "⏸ Hold" }[v];
+// A PR that is already merged or closed can't be merged or held: its two buttons are a follow-up or fine as is.
+const done = !build && r.pr.state !== "open";
+if (done) {
+  if (v === "hold") die(`verdict hold, but the pull request is ${r.pr.state}: say fix (a follow-up) or merge (fine as is)`);
+  const btn = (say, text, pick) => `<button type="button"${pick ? ' class="pick"' : ""} data-ss-say="${say}" title="${say}">${text}</button>`;
+  page = sub(page, /<div class="btns">.*?<\/div>/s, `<div class="btns">\n      ${btn("Follow up on {{ref}}", "Fix in a follow-up", v === "fix")}\n      ${btn("Fine as is: {{ref}}", "Fine as is", v === "merge")}\n    </div>`);
+  page = rep(page, "Nothing is merged or sent until you tap.", `It's ${r.pr.state} already; nothing is opened or sent until you tap.`);
+  page = rep(page, 'aria-label="Your decision on this pull request"', `aria-label="Your decision on this ${r.pr.state} pull request"`);
+}
+const label = done ? { merge: "✓ Fine as is", fix: "✎ Follow up" }[v] : { merge: `✓ ${mergeWord}`, fix: "✎ Send fixes", hold: "⏸ Hold" }[v];
 page = rep(rep(page, 'class="decide v-merge"', `class="decide v-${v}"`), '<span class="verdict">✓ {{merge word}}</span>', `<span class="verdict">${label}</span>`);
 page = rep(page, '<button type="button" class="pick" data-ss-say="Merge', '<button type="button" data-ss-say="Merge');
 page = rep(page, 'data-ss-say="Merge {{ref}}" title="Merge {{ref}}">{{merge word}}', `data-ss-say="${mergeWord} {{ref}}" title="${mergeWord} {{ref}}">${mergeWord}`);
 page = rep(page, '<button type="button" data-ss-say="Merge', `<button type="button" data-ss-say="${mergeWord}`);
 const word = { merge: mergeWord, fix: "Send fixes", hold: "Hold" }[v];
-page = repOnce(page, `<button type="button" data-ss-say="${word} `, `<button type="button" class="pick" data-ss-say="${word} `);
+if (!done) page = repOnce(page, `<button type="button" data-ss-say="${word} `, `<button type="button" class="pick" data-ss-say="${word} `);
 // What needs a decision, in page order: decided ones count, the first open one is the link.
 const asks = [...diffs.filter((d) => d.needs_you && d.choices).map((d) => ["diff-" + d.id, d.id]),
   ...fs.filter((f) => f.blocking && f.choices).map((f) => ["find-" + f.id, f.id]),

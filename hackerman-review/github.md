@@ -137,6 +137,8 @@ Every action below is the person's, so it goes through `gh` as them, never the a
 | **Merge** | Re-read: `gh pr view {n} -R {o}/{r} --json headRefOid,mergeStateStatus,reviewDecision,statusCheckRollup`. Stop and say why if the head moved, any check is failing, pending or missing, or `comments-cleared` isn't met. Else `gh pr merge {n} -R {o}/{r} --match-head-commit {head_sha}` with the repo's merge method (`--squash`, `--merge` or `--rebase`). |
 | **Send fixes** | Check the head is still the reviewed one and each blocking finding is still open. Then one review: `commit_id` the head SHA, event `REQUEST_CHANGES`, its body listing each blocking finding with its comment's link and the fix decided (`decisions`; none: the option at `choices.pick`). Leave out those decided Can wait (their threads stay open) and Not an issue (reply so on its thread and resolve it). |
 | **Hold** | Nothing on GitHub. Note it on the page. |
+| **Follow up** (a merged or closed PR) | The page private check above, then one issue as the person: `gh issue create -R {o}/{r} --title "Follow-up to #{n}: <headline>"`, its body listing each finding to fix with its comment's link and the fix decided (`decisions`; none: the option at `choices.pick`), Can wait and Not an issue left out. Link it on the page and answer with its link. Never reopen, revert or push. |
+| **Fine as is** (a merged or closed PR) | Nothing on GitHub. Note it on the page. |
 | **Decide** | Nothing on GitHub. Record it in `decisions`, deploy the same page again, answer in one line ([page.md §6](page.md#6-how-the-buttons-reach-you)). |
 | **Accept** (a build) | Nothing on GitHub: a build has no pull request. Note it on the page, and answer in one line. |
 

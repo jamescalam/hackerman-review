@@ -38,7 +38,8 @@
         "title",
         "author",
         "head_sha",
-        "base"
+        "base",
+        "state"
       ],
       "properties": {
         "repo": {
@@ -76,6 +77,15 @@
           "type": "string",
           "pattern": "^[0-9a-f]{40}$",
           "description": "The base commit the diff was read against."
+        },
+        "state": {
+          "enum": [
+            "open",
+            "merged",
+            "closed",
+            null
+          ],
+          "description": "The pull request's state when the review ran (gh pr view --json state). merged or closed: the buttons become Fix in a follow-up and Fine as is, and verdict hold is refused. null for kind build."
         }
       }
     },

@@ -34,7 +34,7 @@ Every text colour on `--ground` and `--bg2` is 5.8:1 or more. A design system re
 | The prompt's links | the sections the page has | One per section, in page order; drop a link whose section is gone |
 | Ask, headline, lede | `ask`, `shout`, `story` | `shout[0]` in the h1, `shout[1]` in its amber line (none: drop it). The story is the lede under it |
 | The look | page.html's `:root` tokens | Hackerman's, below (section 0). The person has a design system: put its values in the tokens, change nothing else |
-| Verdict badge and border | `verdict` | `merge` → `v-merge`, ✓ Merge (✓ Accept for a build) · `fix` → `v-fix`, ✎ Send fixes · `hold` → `v-hold`, ⏸ Hold |
+| Verdict badge and border | `verdict` | `merge` → `v-merge`, ✓ Merge (✓ Accept for a build, ✓ Fine as is for a PR already merged or closed) · `fix` → `v-fix`, ✎ Send fixes (✎ Follow up when merged or closed) · `hold` → `v-hold`, ⏸ Hold (an open PR only) |
 | The change's link | `pr.url`, `pr.number`, `pr.title` | Beside the verdict, always: "The pull request, #881", or "The commits on GitHub". The title goes in its `title` attribute and the fold, not its text: titles often hold code names |
 | Buttons | `{{ref}}` | All three, always. `class="pick"` on the verdict's button only. `{{ref}}` is `org/app#881 at 3f9c2ab`, or `org/app at 1a2b3c4..3f9c2ab` for a build, whose first button is Accept |
 | Your questions | `answers` | Section 7. None: delete the section |
@@ -82,7 +82,7 @@ fill.mjs does all of it; by hand, follow the comments in the `flow-step` block.
 
 ## 2c. Why this, not that
 
-One `tradeoff` per `tradeoffs` item: `this` (the choice made), `not_that` (the obvious other way, struck through) and `why_not`. With `diff`, its "In the code ↓" link goes to that key diff, and the key diff gets a line back, "Why this, not that: … ↑" (where page.html says WHY).
+One `tradeoff` per `tradeoffs` item: `this` (the choice made), `not_that` (the obvious other way, struck through) and `why_not`, folded: the summary is this and not that, a tap shows why not. With `diff`, its "In the code ↓" link goes to that key diff, and the key diff gets a line back, "Why not <not_that>? ↑" (where page.html says WHY).
 
 ## 2d. The numbers, drawn
 
@@ -90,12 +90,12 @@ Each `pictures` item is one figure, on one scale: `w` is a value ÷ the picture'
 
 - `bars`: one row per thing measured, the before bar dim and the after bar phosphor, "290 → 25 ms" at its end. No `before`: the after bar alone.
 - `split`: one stacked bar per version (`tracks`), the same parts in the same order, part k in `--c(k+1)`, its total at its end. This is "where the time goes" for both versions.
-- Under each: **why** (one line), **scope** (where the claim holds and where it doesn't) and **source** (how it was measured). The figure's `aria-label` says every number in words.
+- Under each: **why** (one line), **scope** (where the claim holds and where it doesn't), and **source** (how it was measured) folded under them. The figure's `aria-label` says every number in words.
 - A picture an answer names in `show` is drawn inside that answer, not in this section.
 
 ## 2e. The build, drawn (kind build)
 
-- One `area` per `build_map.areas` item, most lines first: name, a bar of its lines (before dim, now phosphor, one scale for all areas), "13,900 → 9,100 lines", what it is, its tests as one bar (unit amber, integration phosphor) and what could shrink.
+- One `area` per `build_map.areas` item, most lines first, folded. The summary: name, a bar of its lines (before dim, now phosphor, one scale for all areas, keyed once above the list) and "13,900 → 9,100 lines". The fold: what it is, its tests in words with a colour swatch on each (unit amber, integration cyan) and the same colours as one bar, and what could shrink. Every bar has its key in words next to it, never a colour alone.
 - One `home` per `build_map.homes` item, local first: its layers top to bottom, an arrow between each. A layer whose name the other home has too is dashed cyan (`same`): the part that's the same code in both places.
 - A run's path through the build is `flow` (2b); don't draw it twice.
 
@@ -141,7 +141,7 @@ One `term` per `terms` item, in the order they first show. Its `data-term` and `
 
 ## 5. Check, then deploy
 
-1. **Count against review.json.** fill.mjs does this and the checks of the page rules; by hand: On the filled page, count `<article class="kd-a"`, ` id="find-f`,
+1. **Count against review.json.** fill.mjs does this and the checks of the page rules; by hand: On the filled page, count `class="kd-a"`, ` id="find-f`,
    `is-block"`, `class="choose"` and `<tr data-ss-id="std-`. They must equal the lengths of `key_diffs`, `findings`, the
    blocking findings, the items with `choices` and `standards`. Every `href="#…"` lands on an `id`. Outside HTML comments,
    nothing may still read `{{`.
@@ -149,15 +149,16 @@ One `term` per `terms` item, in the order they first show. Its `data-term` and `
    names in headings or the story (the file map and the diffs are code, and say so). To fix a failure, shorten the words in review.json,
    keeping their meaning, validate it again and fill the page again, so the page and GitHub say
    the same.
-3. **Deploy it private**, as the person's own session, so the buttons reach you:
+3. **Count what shows without a tap.** The page checker prints the words outside `<details>`: at most 1,200 (`page-length`). fill.mjs already folds each why-not, build area, diff's notes, finding and key diff that doesn't need the person, each picture's source and what wasn't checked, each behind its one-line summary. Still over: shorten `context`, `why`, `does` and `story` in review.json, never drop an answer.
+4. **Deploy it private**, as the person's own session, so the buttons reach you:
    `npx -y spacesheep@latest deploy <folder> --title "<subject> · <headline>" --emoji 📟 --json`.
    A re-review updates the same page: `deploy <folder> --space <page_url> -m "Re-review at <head7>"`.
-4. Put its link in review.json's `page_url` and in the GitHub review's summary. The page doesn't
+5. Put its link in review.json's `page_url` and in the GitHub review's summary. The page doesn't
    show `page_url`, so it needs no new deploy for that alone; it does for the GitHub links (section 4).
 
 ## 6. How the buttons reach you
 
-Merge, Send fixes and Hold are Spacesheep say buttons (`data-ss-say`). The page's `ss-chat` meta
+Merge, Send fixes and Hold are Spacesheep say buttons (`data-ss-say`). On a PR that is already merged or closed (`pr.state`), fill.mjs puts two in their place: **Fix in a follow-up** (`Follow up on <ref>`) and **Fine as is** (`Fine as is: <ref>`); `merge` picks Fine as is, `fix` picks the follow-up, and `hold` is refused (`page-state`). The page's `ss-chat` meta
 (`open session`) ties its chat to the session that deployed it. A tap sends the button's line to that
 chat, and it reaches you as a message from the page:
 
