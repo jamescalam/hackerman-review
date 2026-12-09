@@ -30,12 +30,12 @@ Every text colour on `--ground` and `--bg2` is 5.8:1 or more. A design system re
 
 | On the page | From review.json | Rule |
 |---|---|---|
-| Title, prompt, kicker | `pr.repo`, `pr.number` (or the range), `run.at`, `run.reviewer`, `headline` | `{{subject}}` is `org/app#881`, or `org/app@1a2b3c4..3f9c2ab` for a build. Re-review (`run.since_sha` set): add "new commits since abc1234" to the kicker |
+| Title, prompt, kicker | `pr.repo`, `pr.number` (or the range), `run.at`, `run.reviewer`, `headline` | `{{subject}}` is `org/app#881`, or `org/app, a build` (a build's hashes stay out of the first screen: they are in the say lines, the link's title and How it ran). Re-review (`run.since_sha` set): add "new commits since abc1234" to the kicker |
 | The prompt's links | the sections the page has | One per section, in page order; drop a link whose section is gone |
 | Ask, headline, lede | `ask`, `shout`, `story` | `shout[0]` in the h1, `shout[1]` in its amber line (none: drop it). The story is the lede under it |
 | The look | page.html's `:root` tokens | Hackerman's, below (section 0). The person has a design system: put its values in the tokens, change nothing else |
 | Verdict badge and border | `verdict` | `merge` → `v-merge`, ✓ Merge (✓ Accept for a build) · `fix` → `v-fix`, ✎ Send fixes · `hold` → `v-hold`, ⏸ Hold |
-| The change's link | `pr.url`, `pr.number`, `pr.title` | Beside the verdict, always: "The pull request, #881", or "The commits, 1a2b3c4..3f9c2ab". The title goes in its `title` attribute and the fold, not its text: titles often hold code names |
+| The change's link | `pr.url`, `pr.number`, `pr.title` | Beside the verdict, always: "The pull request, #881", or "The commits on GitHub". The title goes in its `title` attribute and the fold, not its text: titles often hold code names |
 | Buttons | `{{ref}}` | All three, always. `class="pick"` on the verdict's button only. `{{ref}}` is `org/app#881 at 3f9c2ab`, or `org/app at 1a2b3c4..3f9c2ab` for a build, whose first button is Accept |
 | Your questions | `answers` | Section 7. None: delete the section |
 | Four numbers | `numbers` | Each tile is a link, as page.html has them. Lines with thousands commas (`+45,732`). The decision tile counts the open decisions and links the first: `kpi bad` when over 0, else `kpi good` and `#findings`. Missing: "not run" |

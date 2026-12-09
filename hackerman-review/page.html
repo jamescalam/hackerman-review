@@ -295,9 +295,10 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 /* rule 6: a build, drawn */
 .areas{display:grid;gap:8px;margin:8px 0 16px}
 .area{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
-.area>b{color:var(--phosphor)}
+.area>p{margin:0}
+.area .an{color:var(--phosphor);font-weight:700}
 .area .bt{grid-column:2}
-.area>em{font-style:normal;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.area .al{color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .area .means,.area .shrink,.area .tests{grid-column:1 / -1;font-size:12.5px}
 .area .means{color:var(--ink)}
 .area .shrink{color:var(--amber)}
@@ -559,11 +560,11 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 <section data-ss-section="build" id="build">
   <h2 data-ss-id="build-h">{{build_map.title}}</h2>
   <p data-ss-id="build-p">Every area of the code: what it is, its lines, its tests, and what could shrink.</p>
-  <div class="areas" data-ss-id="areas">
+  <div class="areas chart" data-ss-id="areas">
     <!-- COPY area: one per build_map.areas item, most lines first. -->
     <!-- w = lines ÷ the most lines of any area (before or after) × 100, as a %; no lines_before: drop the before bar and " → ".
          Tests: u and g = unit and integration ÷ their sum × 100; no tests in it: "no tests" and drop the track. -->
-    <div class="area" id="area-{{n}}"><b>{{name}}</b><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><em>{{lines_before, 1,234}} → {{lines, 1,234}} lines</em><span class="means">{{means}}</span><span class="tests"><span>tests: {{unit}} unit · {{integration}} integration</span><span class="track"><i style="--w:{{u}}%;--k:var(--amber)"></i><i style="--w:{{g}}%;--k:var(--phosphor)"></i></span></span><span class="shrink">{{could_shrink}}</span></div>
+    <div class="area" id="area-{{n}}"><p class="an">{{name}}</p><span class="bt"><i class="before" style="--w:{{before w}}%"></i><i class="after" style="--w:{{after w}}%"></i></span><p class="al">{{lines_before, 1,234}} → {{lines, 1,234}} lines</p><p class="means">{{means}}.</p><p class="tests"><span>Tests: {{unit}} unit, {{integration}} integration.</span><span class="track"><i style="--w:{{u}}%;--k:var(--amber)"></i><i style="--w:{{g}}%;--k:var(--phosphor)"></i></span></p><p class="shrink">{{could_shrink}}.</p></div>
     <!-- END area -->
   </div>
   <h3 data-ss-id="homes-h">{{build_map.homes_title}}</h3>
@@ -627,7 +628,8 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
 
 <section data-ss-section="standards">
   <h2 data-ss-id="std-h">{{flags}} of {{count}} standards flagged</h2>
-  <p data-ss-id="std-p">Each of your standards, pass or flag, with the line it's about.</p>
+  <p data-ss-id="std-p">The flags are findings below; the fold has every standard, with the line it's about.</p>
+  <details class="more" data-ss-id="std-fold"><summary>Every standard, pass or flag</summary>
   <div class="scroll-x">
   <table class="std" data-ss-id="std-table">
     <thead><tr><th>Standard</th><th>Result</th><th>Where</th><th>Note</th></tr></thead>
@@ -639,6 +641,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
     </tbody>
   </table>
   </div>
+  </details>
 </section>
 
 <section data-ss-section="findings" id="findings">
@@ -717,7 +720,7 @@ ul.key i{display:inline-block;width:14px;height:10px;margin-right:6px;background
     <li>Reviewed at {{run.at}} by {{run.reviewer}}, with {{run.models, joined}}.</li>
     <li>Tests: {{numbers.tests}}. Checks on GitHub: {{numbers.ci}}.</li>
     <li>{{change noun}}: {{pr.title}}.</li>
-    <li>Head {{head7}} on {{pr.base}}; author {{pr.author}}.</li>
+    <li>{{range line}}; author {{pr.author}}.</li>
     <!-- since_sha set: --><li>Only commits since {{run.since_sha, 7 characters}}.</li>
     <!-- github_review_url set: --><li><a href="{{github_review_url}}">The review on GitHub ↗</a></li>
     <!-- posted_as set: --><li>Posted on GitHub as {{run.posted_as}}.</li>
@@ -862,7 +865,7 @@ document.querySelectorAll(".diff").forEach((wrap) => {
 // a tap there opens its basics in place. It reads the words from the page's own list (#words), wraps only
 // text nodes, and builds every element with textContent, so no page text ever becomes markup.
 {
-  const SKIP = "#words, a, button, summary, h1, h2, h3, code, pre, .dt, .pill, .prompt, .kicker, .ask, .tag, .f-where, figcaption, .key, [aria-hidden=true]";
+  const SKIP = "#words, a, button, summary, h1, h2, h3, code, pre, .dt, .pill, .hop, .nm, .prompt, .kicker, .ask, .tag, .f-where, figcaption, .key, .an, [aria-hidden=true]";
   const words = [...document.querySelectorAll("#words .w[data-term]")];
   const re = (t) => new RegExp(`(^|[^\\w-])(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, "i");
   const texts = () => {

@@ -69,7 +69,8 @@ const build = r.kind === "build";
 if (build && !r.build_map) die("kind build needs build_map (rule 6)");
 if (!build && !pr.number) die("kind pr needs pr.number");
 // What the page and every say line call the change: org/app#881 at 3f9c2ab, or org/app at 1a2b3c4..3f9c2ab for a build.
-const subject = build ? `${pr.repo}@${pr.base_sha.slice(0, 7)}..${head7}` : `${pr.repo}#${pr.number}`;
+// A build's hashes stay out of the first screen (code names): they live in the say lines, the link's title and How it ran.
+const subject = build ? `${pr.repo}, a build` : `${pr.repo}#${pr.number}`;
 const ref = build ? `${pr.repo} at ${pr.base_sha.slice(0, 7)}..${head7}` : `${pr.repo}#${pr.number} at ${head7}`;
 // The day as written in run.at, in its own offset, as "7 Dec 2026".
 const [, yy, mm, dd] = run.at.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -366,16 +367,17 @@ optional("build_map (kind build)", "build", !!r.build_map, () => {
     const tt = a.unit_tests + a.integration_tests;
     t = rep(rep(t, "{{unit}}", N(a.unit_tests)), "{{integration}}", N(a.integration_tests));
     return tt ? rep(rep(t, "{{u}}", String(pct(a.unit_tests, tt))), "{{g}}", String(pct(a.integration_tests, tt)))
-      : sub(t, /<span class="tests">.*?<\/span><\/span><\/span>/, '<span class="tests"><span>tests: none</span></span>');
+      : sub(t, /<p class="tests">.*?<\/p>/, '<p class="tests"><span>Tests: none.</span></p>');
   });
   page = rep(rep(page, "{{build_map.title}}", E(bm.title)), "{{build_map.homes_title}}", E(bm.homes_title));
   const names = bm.homes.map((h) => new Set(h.layers.map((l) => l.name)));
   page = fillIn(page, "home", bm.homes, (t, h, i) => {
-    t = rep(rep(t, "{{name}}", E(h.name)), "{{where}}", E(h.where));
-    return fillIn(t, "layer", h.layers, (x, l) => {
+    // the layers first: their {{name}} isn't the home's
+    t = fillIn(t, "layer", h.layers, (x, l) => {
       const same = names.some((s, j) => j !== i && s.has(l.name));
       return rep(rep(same ? rep(x, "<li>", '<li class="same">') : x, "{{name}}", E(l.name)), "{{does}}", E(l.does));
     });
+    return rep(rep(t, "{{name}}", E(h.name)), "{{where}}", E(h.where));
   });
 });
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -440,8 +442,8 @@ const simple = {
   "{{github_review_url}}": r.github_review_url || "", "{{story}}": r.story, "{{run.posted_as}}": run.posted_as || "",
   "{{numbers.added, 1,234}}": N(num.added),
   "{{ref}}": ref, "{{subject}}": subject, "{{repo name}}": pr.repo.split("/").pop(), "{{ask}}": r.ask,
-  "{{shout.0}}": r.shout[0], "{{change link}}": build ? `The commits, ${pr.base_sha.slice(0, 7)}..${head7}` : `The pull request, #${pr.number}`,
-  "{{checks url}}": build ? pr.url : `${pr.url}/checks`, "{{change noun}}": build ? "Commits" : "Pull request", "{{numbers.removed, 1,234}}": N(num.removed),
+  "{{shout.0}}": r.shout[0], "{{change link}}": build ? "The commits on GitHub" : `The pull request, #${pr.number}`,
+  "{{checks url}}": build ? pr.url : `${pr.url}/checks`, "{{change noun}}": build ? "Commits" : "Pull request", "{{range line}}": build ? `Commits ${pr.base_sha.slice(0, 7)}..${head7} on ${pr.base}` : `Head ${head7} on ${pr.base}`, "{{numbers.removed, 1,234}}": N(num.removed),
   "{{numbers.added}}": num.added, "{{numbers.removed}}": num.removed, "{{numbers.files}}": num.files,
 "{{numbers.tests}}": num.tests || "not run", "{{numbers.ci}}": num.ci || "not run",
 };
@@ -465,6 +467,13 @@ page = sub(page, /(<nav aria-label="Parts of this review">)(.*?)(<\/nav>)/s,
     .replace(/<(h1|h2|h3|pre|script|style)[^>]*>.*?<\/\1>/gs, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
   const missing = (r.terms || []).filter((x) => ![x.term, ...(x.aka || [])].some((t) => new RegExp(`(^|[^\\w-])${rx(t)}(?![\\w-])`, "i").test(prose)));
   if (missing.length) die(`terms never used in the page's prose (use them, or drop them): ${missing.map((x) => x.term).join(", ")}`);
+}
+// A build has no pull request and posts nothing on GitHub: say so wherever the page would name one.
+if (build) {
+  for (const [a, b] of [['aria-label="Your decision on this pull request"', 'aria-label="Your decision on these commits"'],
+    ["A pill names the file this pull request changes there", "A pill names the file these commits change there"],
+    [", each on GitHub</h2>", ", on this page only</h2>"], ["Each links its comment on the pull request.", "A build posts nothing on GitHub."],
+    ["<span>Not on GitHub yet</span>", "<span>On this page only</span>"], ['<div class="l">Checks on GitHub</div>', '<div class="l">Checks</div>']]) page = rep(page, a, b);
 }
 const left = page.replace(/<!--.*?-->/gs, "").match(/\{\{[^}]*\}\}/g);
 if (left) die(`unfilled: ${JSON.stringify(left)}`);
