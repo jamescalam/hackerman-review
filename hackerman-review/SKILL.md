@@ -1,6 +1,6 @@
 ---
 name: hackerman-review
-description: Use when asked to review a pull request or a range of commits (an overnight build, a branch), re-review after new commits, answer comments on a review page, or act on its Merge, Send fixes or Hold. It writes a review page in a green-screen terminal look that answers the questions a reader would ask before they ask them (what each part is, why this and not that, the numbers as pictures, a map of a build), posts every checked finding on a pull request as one GitHub review, and never merges or requests changes by itself.
+description: Use when asked to review a pull request or a range of commits (an overnight build, a branch), to explain what a change or a build does so someone can learn it, re-review after new commits, answer comments on a review page, or act on its Merge, Send fixes or Hold. It writes a review page in a green-screen terminal look that answers the questions a reader would ask before they ask them (what each part is, why this and not that, the numbers as pictures, a map of a build), posts every checked finding on a pull request as one GitHub review, and never merges or requests changes by itself.
 ---
 
 # Hackerman Review
