@@ -4,6 +4,23 @@ One page per review run. Fill it only from review.json: nothing on the page that
 With a shell, fill it with `node assets/fill.mjs review.json -o <folder>/index.html`, then go to step 5.
 With no shell, copy `page.html` to a new folder as `index.html` and fill it by hand as below. Either way, check it, then deploy it.
 
+## 0. The look
+
+Hackerman's look is page.html's `:root`, and nothing else: every rule below it uses only tokens. Keep it as it is unless the person has a design system.
+
+| Token | Value | Use |
+|---|---|---|
+| `--h1-max` | 72px | The headline never grows past it (clamp 36 px to 72 px) |
+| `--phosphor` | #5cff8a | Headings, links, the pick, glow |
+| `--ground` | #020402 | The screen; `color-scheme: dark`, no light mode |
+| `--ink`, `--ink2`, `--bg2` | #8dffad, #3fbf66, #071a0d | Body text, muted text, panels |
+| `--font` | SF Mono, ui-monospace, Menlo | Everything is mono |
+| `--scanlines` | 1 px dark line every 3 px | Over the whole page; `none` to switch off |
+| `--sx-key`, `--sx-str`, `--sx-num`, `--sx-type`, `--sx-fn`, `--sx-com` | cyan #6fe3ff, amber #ffcf5c, pink #ff8fd0, pink, phosphor, #6aa882 italic | The syntax palette, fixed: keywords, strings, numbers, types, calls, comments |
+| `--c1` … `--c6` | phosphor, amber, cyan, pink, sage, violet | A split picture's parts, in order |
+
+Every text colour on `--ground` and `--bg2` is 5.8:1 or more. A design system replaces these values in `:root` (its own light ground included) and changes nothing else.
+
 ## 1. Fill the slots
 
 - `{{a.b}}` is that field of review.json. Escape it: `&` `<` `>` `"` become `&amp;` `&lt;` `&gt;` `&quot;`,
@@ -13,15 +30,20 @@ With no shell, copy `page.html` to a new folder as `index.html` and fill it by h
 
 | On the page | From review.json | Rule |
 |---|---|---|
-| Title, kicker, heading | `pr.repo`, `pr.number`, `run.at`, `headline` | Re-review (`run.since_sha` set): add "new commits since abc1234" to the kicker |
-| The look | page.html's `:root` tokens | GitHub's by default. The person has a design system: put its values in the tokens, change nothing else |
-| Verdict badge and border | `verdict` | `merge` → `v-merge`, ✓ Merge · `fix` → `v-fix`, ✎ Send fixes · `hold` → `v-hold`, ⏸ Hold |
-| The PR's link | `pr.url`, `pr.number`, `pr.title` | Beside the verdict, always. The title goes in its `title` attribute and the fold, not its text: titles often hold code names |
-| Buttons | `pr.repo`, `pr.number`, `{{head7}}` | All three, always. `class="pick"` on the verdict's button only |
+| Title, prompt, kicker | `pr.repo`, `pr.number` (or the range), `run.at`, `run.reviewer`, `headline` | `{{subject}}` is `org/app#881`, or `org/app@1a2b3c4..3f9c2ab` for a build. Re-review (`run.since_sha` set): add "new commits since abc1234" to the kicker |
+| The prompt's links | the sections the page has | One per section, in page order; drop a link whose section is gone |
+| Ask, headline, lede | `ask`, `shout`, `story` | `shout[0]` in the h1, `shout[1]` in its amber line (none: drop it). The story is the lede under it |
+| The look | page.html's `:root` tokens | Hackerman's, below (section 0). The person has a design system: put its values in the tokens, change nothing else |
+| Verdict badge and border | `verdict` | `merge` → `v-merge`, ✓ Merge (✓ Accept for a build) · `fix` → `v-fix`, ✎ Send fixes · `hold` → `v-hold`, ⏸ Hold |
+| The change's link | `pr.url`, `pr.number`, `pr.title` | Beside the verdict, always: "The pull request, #881", or "The commits, 1a2b3c4..3f9c2ab". The title goes in its `title` attribute and the fold, not its text: titles often hold code names |
+| Buttons | `{{ref}}` | All three, always. `class="pick"` on the verdict's button only. `{{ref}}` is `org/app#881 at 3f9c2ab`, or `org/app at 1a2b3c4..3f9c2ab` for a build, whose first button is Accept |
+| Your questions | `answers` | Section 7. None: delete the section |
 | Four numbers | `numbers` | Each tile is a link, as page.html has them. Lines with thousands commas (`+45,732`). The decision tile counts the open decisions and links the first: `kpi bad` when over 0, else `kpi good` and `#findings`. Missing: "not run" |
 | Tally | `choices`, `decisions` | In the decision box: "3 of 12 decided ↓", linking the first open item. Nothing needs you: delete it |
-| Story | `story` | As written |
-| End to end | `flow` | See 2b. Right after the story, always |
+| End to end | `flow` | See 2b. Right after the file map, always |
+| Why this, not that | `tradeoffs` | See 2c. None: delete the section |
+| The numbers, drawn | `pictures` | See 2d. Those an answer shows are drawn in it, not here. None left: delete the section |
+| The build, drawn | `build_map` | See 2e. Only for a build |
 | Before and after | `diagram` | Optional: no `diagram`, delete the box. Write the `aria-label` as one plain sentence |
 | File map | `files`, `key_diffs`, `findings` | See 2 |
 | Split it | `split` | Optional: no `split`, delete it. One `split-part` per part, its paths each in `<code>` |
@@ -30,6 +52,8 @@ With no shell, copy `page.html` to a new folder as `index.html` and fill it by h
 | Findings | `findings` | See 4 |
 | Where the two models differed (folded) | `disagreements` | Optional: none, delete the fold. `finding` null: "A dropped finding" |
 | How it ran (folded) | `run`, `pr.title`, `pr.base`, `pr.author`, `github_review_url` | Drop the lines whose field is null |
+| Words on this page | `terms` | See 2f. None: delete the section |
+| Self-check (in How it ran) | `self_check` | One line each: the item, the question, a link to what answers it |
 | Not checked | `not_checked` | One item each. Empty: "Nothing left out." |
 
 ## 2. The file map: where it changed
@@ -56,12 +80,35 @@ fill.mjs does all of it; by hand, follow the comments in the `flow-step` block.
 - `links` puts a word on an arrow, `from` a step's number and `to` the next: what crosses ("a webhook", "task call").
 - On a phone it is one column, each step naming its lane.
 
+## 2c. Why this, not that
+
+One `tradeoff` per `tradeoffs` item: `this` (the choice made), `not_that` (the obvious other way, struck through) and `why_not`. With `diff`, its "In the code ↓" link goes to that key diff, and the key diff gets a line back, "Why this, not that: … ↑" (where page.html says WHY).
+
+## 2d. The numbers, drawn
+
+Each `pictures` item is one figure, on one scale: `w` is a value ÷ the picture's largest value × 100.
+
+- `bars`: one row per thing measured, the before bar dim and the after bar phosphor, "290 → 25 ms" at its end. No `before`: the after bar alone.
+- `split`: one stacked bar per version (`tracks`), the same parts in the same order, part k in `--c(k+1)`, its total at its end. This is "where the time goes" for both versions.
+- Under each: **why** (one line), **scope** (where the claim holds and where it doesn't) and **source** (how it was measured). The figure's `aria-label` says every number in words.
+- A picture an answer names in `show` is drawn inside that answer, not in this section.
+
+## 2e. The build, drawn (kind build)
+
+- One `area` per `build_map.areas` item, most lines first: name, a bar of its lines (before dim, now phosphor, one scale for all areas), "13,900 → 9,100 lines", what it is, its tests as one bar (unit amber, integration phosphor) and what could shrink.
+- One `home` per `build_map.homes` item, local first: its layers top to bottom, an arrow between each. A layer whose name the other home has too is dashed cyan (`same`): the part that's the same code in both places.
+- A run's path through the build is `flow` (2b); don't draw it twice.
+
+## 2f. Words on this page
+
+One `term` per `terms` item, in the order they first show. Its `data-term` and `data-aka` (the `aka` joined with `|`) are what the page's script finds: the first time a term shows in the prose (not a heading, link, button or code), it becomes a dotted button followed by its meaning in brackets, and a tap opens its basics under that paragraph. Without the script, the list itself still says it all. fill.mjs stops if a term never shows in the prose.
+
 ## 3. Key diffs: every one, no cap
 
 - Copy the `key-diff` block once per item: those with `needs_you` first, then review.json's order.
 - 5 or more diffs over 2 or more parts: group them. Copy the `part-heading` block before each part's
   diffs; parts with a `needs_you` diff come first. Else delete the `part-heading` block.
-- The heading is `title`; add the Needs you tag only for `needs_you`, and a `choice` block (where page.html says CHOICE) only when it has `choices`. Under it, `context` as written.
+- The heading is `title`; add the Needs you tag only for `needs_you`, and a `choice` block (where page.html says CHOICE) only when it has `choices`. Under it, labelled "the problem", `context` as written, then "the code".
 - Put `patch` in the `diff-src` block, escaped like every slot (`<` as `&lt;`, and so on), so no
   diff text can become a tag. The page draws it as GitHub does, with its line numbers.
 - One `note` per item of `notes`, in order: `data-line` is its `line` (add `data-side="LEFT"` for a
@@ -77,11 +124,12 @@ fill.mjs does all of it; by hand, follow the comments in the `flow-step` block.
   from the OPTIONAL comment to `END inline-list`.
 - Every other finding: copy the `finding` block once. Order: blocking, then issue, question, suggestion, nit, praise.
 - Blocking: `is-block`, the red "Needs you" tag before the label, and a `choice` block. Else neither: the label alone.
-- A `choice` block: `choices.question`, one button per `choices.options` (`pick` on the one at `choices.pick`),
-  then Can wait, Not an issue and Your own…. Each line is `Decide <id> on <repo>#<n> at <head7>: <words>`,
+- A `choice` block: "your call ›" and `choices.question`, one button per `choices.options` (`pick` on the one at `choices.pick`),
+  each with its `does` line under its words, then Can wait, Not an issue and Your own…, then "★ why ›" and `choices.why`. Each line is `Decide <id> on {{ref}}: <words>`,
   its title the same line; Your own… ends at the colon and has no title, so Spacesheep puts it in the chat
   box for the person to finish. An item in `decisions`: `aria-pressed="true"` on the button with those words
-  (none: on Your own…) and the "You decided" line; else delete that line.
+  (none: on Your own…) and the "You decided" line ("You decided by comment" when an answer `settles` it, or it's in
+  `decided_by_comment`); else delete that line.
 - "Found by": `found_by` joined with " and ", else `source`. No `rule`: drop it and its " · ".
 - Where: `path:line`; no line, the path alone; no path, "Whole PR".
 - The link: `github_url` → "Comment on GitHub ↗". `in_diff` false → `github_review_url`, "In the review's
@@ -93,7 +141,7 @@ fill.mjs does all of it; by hand, follow the comments in the `flow-step` block.
 
 ## 5. Check, then deploy
 
-1. **Count against review.json.** On the filled page, count `<article class="kd-a"`, ` id="find-f`,
+1. **Count against review.json.** fill.mjs does this and the checks of the page rules; by hand: On the filled page, count `<article class="kd-a"`, ` id="find-f`,
    `is-block"`, `class="choose"` and `<tr data-ss-id="std-`. They must equal the lengths of `key_diffs`, `findings`, the
    blocking findings, the items with `choices` and `standards`. Every `href="#…"` lands on an `id`. Outside HTML comments,
    nothing may still read `{{`.
@@ -102,7 +150,7 @@ fill.mjs does all of it; by hand, follow the comments in the `flow-step` block.
    keeping their meaning, validate it again and fill the page again, so the page and GitHub say
    the same.
 3. **Deploy it private**, as the person's own session, so the buttons reach you:
-   `npx -y spacesheep@latest deploy <folder> --title "<repo>#<n> · <headline>" --emoji 🔍 --json`.
+   `npx -y spacesheep@latest deploy <folder> --title "<subject> · <headline>" --emoji 📟 --json`.
    A re-review updates the same page: `deploy <folder> --space <page_url> -m "Re-review at <head7>"`.
 4. Put its link in review.json's `page_url` and in the GitHub review's summary. The page doesn't
    show `page_url`, so it needs no new deploy for that alone; it does for the GitHub links (section 4).
@@ -114,6 +162,7 @@ Merge, Send fixes and Hold are Spacesheep say buttons (`data-ss-say`). The page'
 chat, and it reaches you as a message from the page:
 
     Merge sample-org/sample-app#881 at 3f9c2ab
+    Accept sample-org/sample-app at 1a2b3c4..3f9c2ab
     Send fixes for sample-org/sample-app#881 at 3f9c2ab
     Hold sample-org/sample-app#881 at 3f9c2ab
     Decide f2 on sample-org/sample-app#881 at 3f9c2ab: Keep the stored match
@@ -142,3 +191,12 @@ chat, and it reaches you as a message from the page:
 
 The page never draws over, hides or copies Spacesheep's own controls: comments, edit, versions and chat
 stay Spacesheep's.
+
+## 7. Answers go on the same page
+
+A comment on the page (an `@session` message, or a reply in its thread) is answered **on this page**, never on a new one:
+
+1. Add an `answers` item: `asked` (their words), `at`, and `answer` (80 words at most, the answer first). If they asked for a picture, or the answer has a number, add it to `pictures` and name it in `show`: it's drawn inside the answer. If they asked "what is X" or "why not Y", add X to `terms` or Y to `tradeoffs` as well, so the page answers it for the next reader too.
+2. Their comment settles a call ("yes we go with rust", "keep the stored match"): `settles` with that call's id and the option's words, which also goes in `decisions`. The call shows it decided, "by comment".
+3. Your answer raises a new call ("hand the fix to its author?"): give the answer `choices`. It's a tap, with a Decide line like any other (`Decide a3 on {{ref}}: …`).
+4. Fill and deploy the same page (`--space <page_url> -m "Answers <n> comment(s)"`), then reply to the comment in one line with a link to `#ans-<id>`.
