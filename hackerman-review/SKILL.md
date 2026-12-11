@@ -79,7 +79,7 @@ The `status` record is written only by the workflows and Shepherd, so a status w
        spacesheep workflows save hackerman-weekly --graph "$(cat weekly.json)" --name "Hackerman weekly review" --on --json
        spacesheep workflows save hackerman-settings --graph "$(cat settings.json)" --name "Hackerman settings" --on --json
 
-6. **Tell them** in one line: the settings page's link, and when the first review comes. Workflows an agent saves ask their owner first, so each change made on the page waits for their yes (on /workflows) before the schedule moves; say so.
+6. **Tell them** the settings page's link and when the first review comes, then this, in these words: "Open both workflows on /workflows and press Save once, or each settings change will ask you first." A workflow an agent saved asks its owner before it changes another; their own Save makes both theirs.
 
 Messaging Shepherd from a workflow needs Max or a Team seat; on another plan the run fails at that step, and says so.
 
