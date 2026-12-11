@@ -33,7 +33,7 @@ GitHub is connected when your instructions list it under CONNECTED (or `list_int
 
 Connected: take `github_not_connected` out of `problems` if it's there.
 
-Then **who saved the workflows:** `get_workflow` for `hackerman-weekly` and for `hackerman-settings`. Either answers `savedBy: "agent"`: `problems` gets `{id: "save_workflows_once", text: "Open both workflows and press Save once, or each settings change will ask you first.", fix_url: "https://spacesheep.dev/workflows"}` if it isn't there. Both `person`: take `save_workflows_once` out. `get_workflow` refused or missing: leave `problems` as it is, and go on.
+Then **who saved the workflows:** `get_workflow` for `hackerman-weekly` and for `hackerman-settings`. Either answers `saved_by: "agent"`: `problems` gets `{id: "save_workflows_once", text: "Open both workflows and press Save once, or each settings change will ask you first.", fix_url: "https://spacesheep.dev/workflows"}` if it isn't there. Both `person`: take `save_workflows_once` out. `get_workflow` refused or missing: leave `problems` as it is, and go on.
 
 ## 3. Find the merged PRs
 
