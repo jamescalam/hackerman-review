@@ -4,7 +4,7 @@ What to do on this message, which the person's `hackerman-weekly` workflow sends
 
     Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: <space id>. Status record: <record id>. Due at: <RFC 3339>. …
 
-It also says what to do when this skill can't be loaded: set the status record's `problems` to `skill_unavailable` and stop. You're reading this, so that line isn't for you.
+It also says what to do when this skill can't be loaded: set only the status record's `problems`, to `skill_unavailable`, and stop. You're reading this, so that line isn't for you.
 
 **The time.** Every `last_run.at` below is the message's **due at**, as it is. Never your own clock: you don't have one. No due time in the message (a run started by hand): `at: null`.
 
