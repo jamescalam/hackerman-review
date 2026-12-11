@@ -186,7 +186,7 @@ footer{margin-top:32px;color:var(--ink2);font-size:13px}
       });
     });
   }
-  function fixLabel(p){ return p.id === "github_not_connected" ? "Connect GitHub" : p.id === "repo_not_reachable" ? "Give access" : "Fix it"; }
+  function fixLabel(p){ return p.id === "github_not_connected" ? "Connect GitHub" : p.id === "repo_not_reachable" ? "Give access" : p.id === "save_workflows_once" ? "Open workflows" : "Fix it"; }
 
   function card(r){
     var s = r.data, wf = s.workflow, st = (status[wf] || {}).data || {};
