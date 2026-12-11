@@ -13,8 +13,8 @@
       "type": "spacesheep.workflow.update",
       "values": {
         "workflow": "hackerman-weekly",
-        "on": "{{ changed.record.data.apply.on }}",
-        "values": "{{ changed.record.data.apply.values }}"
+        "on": "{{ changed.record.apply.on }}",
+        "values": "{{ changed.record.apply.values }}"
       },
       "refInputs": [
         {
