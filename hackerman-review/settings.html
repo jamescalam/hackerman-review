@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hackerman settings</title>
+<meta name="spacesheep:records" content='{"settings":"private","status":"private"}'>
+<style>
+:root{
+  --font:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --phosphor:#5cff8a; --ground:#020402;
+  --bg:var(--ground); --bg2:#071a0d; --bg3:#0a2413; --ink:#8dffad; --ink2:#3fbf66; --line:#12361d; --dim:#2a7a44;
+  --amber:#ffcf5c; --cyan:#6fe3ff; --red:#ff6b6b;
+  --bad:rgba(255,107,107,.12); --warn:rgba(255,207,92,.10);
+  --glow:0 0 6px rgba(92,255,138,.55);
+  --scanlines:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:var(--scanlines)}
+main{max-width:720px;margin:0 auto;padding:0 16px 80px}
+a{color:var(--phosphor);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--phosphor);outline-offset:2px}
+.prompt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0 8px;border-bottom:1px dashed var(--ink2);color:var(--ink2);font-size:13px}
+.prompt b{color:var(--phosphor);font-weight:600}
+h1{margin:24px 0 4px;color:var(--phosphor);font:800 clamp(30px,7vw,44px)/1.05 var(--font);letter-spacing:-.03em;text-shadow:var(--glow)}
+.lede{margin:0 0 20px;color:var(--ink)}
+h2{font-size:18px;color:var(--phosphor);text-shadow:var(--glow);margin:0}
+h2::before{content:"## ";color:var(--dim)}
+.state{border:1px solid var(--line);background:var(--bg2);padding:16px;margin:16px 0}
+.state p{margin:0 0 10px}
+.needs{border:1px solid var(--red);background:var(--bad);padding:12px 16px;margin:16px 0}
+.needs .tag{color:var(--red);font-weight:700}
+.needs p{margin:4px 0 8px}
+.card{border:1px solid var(--line);background:var(--bg2);padding:16px;margin:16px 0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.row{display:grid;grid-template-columns:120px 1fr;gap:8px 16px;align-items:start;padding:12px 0;border-top:1px dashed var(--line)}
+.row>.k{color:var(--ink2);padding-top:10px}
+@media (max-width:560px){.row{grid-template-columns:1fr}.row>.k{padding-top:0}}
+.hint{color:var(--ink2);font-size:13px;margin:6px 0 0}
+button,input,select{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;min-width:44px;padding:0 14px;background:var(--bg3);border:1px solid var(--ink2);color:var(--phosphor);cursor:pointer}
+.btn:hover{background:#0f3019;border-color:var(--phosphor)}
+.btn:active{background:var(--phosphor);color:var(--ground)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--phosphor);color:var(--ground);border-color:var(--phosphor);font-weight:700}
+input[type=text],input[type=time],select{min-height:44px;background:var(--ground);border:1px solid var(--ink2);padding:0 10px;color:var(--ink)}
+input::placeholder{color:var(--dim)}
+input:focus,select:focus{border-color:var(--phosphor);outline:none;box-shadow:var(--glow)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}
+.chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--ink2);background:var(--bg3);padding-left:10px}
+.chip button{min-width:44px;min-height:40px;background:none;border:0;color:var(--ink2);cursor:pointer}
+.chip button:hover{color:var(--red)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0}
+.seg{display:inline-flex;border:1px solid var(--ink2)}
+.seg button{min-height:44px;padding:0 14px;background:none;border:0;color:var(--ink2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--phosphor);color:var(--ground);font-weight:700}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days button{min-width:52px;min-height:44px;background:none;border:1px solid var(--ink2);color:var(--ink2);cursor:pointer}
+.days button[aria-pressed=true]{background:var(--phosphor);color:var(--ground);border-color:var(--phosphor);font-weight:700}
+.when{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+.switch .track{width:46px;height:24px;border:1px solid var(--ink2);position:relative;background:var(--ground)}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:var(--ink2);transition:left .12s}
+.switch[aria-checked=true] .track{border-color:var(--phosphor)}
+.switch[aria-checked=true] .track::after{left:25px;background:var(--phosphor);box-shadow:var(--glow)}
+@media (prefers-reduced-motion:reduce){.switch .track::after{transition:none}}
+.save{font-size:13px;color:var(--ink2);min-height:20px}
+.save.err{color:var(--red)}
+.runs{margin:12px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);font-size:14px}
+.runs p{margin:0 0 4px}
+.failed{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;display:flex;gap:12px;align-items:center;background:var(--bg3);border:1px solid var(--phosphor);padding:4px 4px 4px 14px;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.skel{height:14px;background:var(--bg3);margin:10px 0;width:70%}
+.skel.s{width:40%}
+footer{margin-top:32px;color:var(--ink2);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="prompt"><span><b>hackerman</b>:~/settings$</span><span id="who"></span></div>
+  <h1>Weekly reviews</h1>
+  <p class="lede">Each week, one page reviews the pull requests merged into your repos, and you get an email with the summary. Change what runs here: it saves as you go.</p>
+  <div id="needs"></div>
+  <div id="root" aria-live="polite"><div class="card" aria-busy="true"><div class="skel"></div><div class="skel s"></div><div class="skel"></div></div></div>
+  <footer>Made by the <a href="https://spacesheep.dev/skills/@james/hackerman-review">Hackerman Review</a> skill. Only you can see or change this page's settings.</footer>
+</main>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="btn" id="undo" type="button">Undo <kbd>⌘Z</kbd></button></div>
+<script>
+(function(){
+  "use strict";
+  var m = location.pathname.match(/^\/s\/[^/]+/);
+  var API = (m ? m[0] : "") + "/api";
+  var DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+  var DAY_NAMES = {mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat",sun:"Sun"};
+  var LABELS = {"hackerman-weekly":"Weekly review"};
+  var CACHE = "hackerman-settings-v1";
+  var root = document.getElementById("root"), needsEl = document.getElementById("needs");
+  var settings = [], status = {}, saving = {}, timers = {}, undoFn = null, pollTimer = null, pollEvery = 15000;
+
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      if (k === "text") n.textContent = attrs[k];
+      else if (k.slice(0,2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function(c){ if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function req(method, path, body){
+    return fetch(API + path, {method: method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined, credentials: "same-origin"})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; } return j; }); });
+  }
+  function keep(){ try { localStorage.setItem(CACHE, JSON.stringify({settings: settings, status: status})); } catch (e) {} }
+  function kept(){ try { return JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) { return null; } }
+  function zone(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } }
+  function when(iso){ if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(undefined, {weekday:"short", hour:"2-digit", minute:"2-digit", day:"numeric", month:"short"}); }
+  function nextRun(s){
+    var days = s.days && s.days.length ? s.days : DAYS, hm = (s.time || "09:00").split(":"), now = new Date();
+    for (var i = 0; i < 8; i++){
+      var d = new Date(now); d.setDate(now.getDate() + i); d.setHours(+hm[0], +hm[1], 0, 0);
+      if (d > now && days.indexOf(DAYS[(d.getDay() + 6) % 7]) >= 0) return d;
+    }
+    return null;
+  }
+  function cadence(s){
+    var d = s.days || [];
+    if (!d.length || d.length === 7) return "every day";
+    if (d.length === 5 && ["sat","sun"].every(function(x){ return d.indexOf(x) < 0; })) return "every weekday";
+    return "every " + d.map(function(x){ return DAY_NAMES[x]; }).join(", ");
+  }
+
+  // ---- states ----
+  function stateBox(title, words, action){
+    root.innerHTML = "";
+    root.appendChild(el("div", {class: "state"}, [el("h2", {text: title}), el("p", {text: words}), action || null]));
+  }
+  function showError(where, err){
+    if (!navigator.onLine) return showOffline();
+    if (err && err.status === 401) return stateBox("Sign in to change these", "Only the page's owner can see and change these settings.", el("a", {class: "btn primary", href: "/login?next=" + encodeURIComponent(location.pathname), text: "Sign in"}));
+    if (err && err.status === 403) return stateBox("These aren't your settings", "Only the person who owns this page can see or change them.");
+    stateBox("Couldn't load " + where, (err && err.message ? err.message + ". " : "") + "Nothing was changed.", el("button", {class: "btn primary", type: "button", onclick: load, text: "Retry"}));
+  }
+  function showOffline(){
+    needsEl.innerHTML = "";
+    needsEl.appendChild(el("div", {class: "state", role: "status"}, [el("p", {text: "You're offline. Settings show as they were last loaded; changes wait until you're back."})]));
+  }
+
+  // ---- render ----
+  function render(){
+    root.removeAttribute("aria-busy");
+    renderNeeds();
+    if (!settings.length) return stateBox("No weekly review yet", "Ask your agent to “set up Hackerman weekly reviews”: it makes the workflow and fills this page in.");
+    root.innerHTML = "";
+    settings.forEach(function(r){ root.appendChild(card(r)); });
+  }
+  function renderNeeds(){
+    needsEl.innerHTML = "";
+    if (!navigator.onLine) return showOffline();
+    Object.keys(status).forEach(function(wf){
+      (status[wf].data.problems || []).forEach(function(p){
+        // nothing the person can do about this one: say it plainly, no button
+        if (p.id === "skill_unavailable") return needsEl.appendChild(el("div", {class: "state", role: "status"}, [el("p", {text: "Spacesheep can't load this skill yet"})]));
+        needsEl.appendChild(el("div", {class: "needs", role: "alert"}, [
+          el("span", {class: "tag", text: "Needs you"}),
+          el("p", {text: p.text || "Something stopped your weekly review."}),
+          p.fix_url ? el("a", {class: "btn primary", href: p.fix_url, target: "_blank", rel: "noopener", text: fixLabel(p)}) : null
+        ]));
+      });
+    });
+  }
+  function fixLabel(p){ return p.id === "github_not_connected" ? "Connect GitHub" : p.id === "repo_not_reachable" ? "Give access" : p.id === "save_workflows_once" ? "Open workflows" : "Fix it"; }
+
+  function card(r){
+    var s = r.data, wf = s.workflow, st = (status[wf] || {}).data || {};
+    var c = el("section", {class: "card", "aria-labelledby": "h-" + wf});
+    var sw = el("button", {class: "switch", type: "button", role: "switch", "aria-checked": String(s.on !== false), "aria-label": "Run " + (LABELS[wf] || wf), onclick: function(){ change(r, {on: s.on === false}); }},
+      [el("span", {class: "track"}), el("span", {text: s.on === false ? "Off" : "On"})]);
+    c.appendChild(el("div", {class: "head"}, [el("h2", {id: "h-" + wf, text: LABELS[wf] || wf}), sw]));
+
+    // repos
+    var list = el("ul", {class: "chips", "aria-label": "Repos"});
+    (s.repos || []).forEach(function(repo, i){
+      list.appendChild(el("li", {class: "chip"}, [el("span", {text: repo}),
+        el("button", {type: "button", "aria-label": "Remove " + repo, title: "Remove", text: "×", onclick: function(){
+          var before = (s.repos || []).slice(); var next = before.slice(); next.splice(i, 1);
+          change(r, {repos: next}); offerUndo("Removed " + repo, function(){ change(r, {repos: before}); });
+        }})]));
+    });
+    var input = el("input", {type: "text", placeholder: "owner/repo", "aria-label": "Add a repo", autocomplete: "off", spellcheck: "false"});
+    var addErr = el("p", {class: "hint", "aria-live": "polite"});
+    function addRepo(){
+      var v = input.value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$|\/$/g, "");
+      if (!v) return;
+      if (!/^[\w.-]+\/[\w.-]+$/.test(v)) { addErr.textContent = "A repo is owner/name, like jamescalam/hackerman-review."; return; }
+      if ((s.repos || []).indexOf(v) >= 0) { addErr.textContent = v + " is already on the list."; return; }
+      addErr.textContent = ""; input.value = "";
+      change(r, {repos: (s.repos || []).concat([v])});
+    }
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); addRepo(); } if (e.key === "Escape") { input.value = ""; addErr.textContent = ""; } });
+    c.appendChild(el("div", {class: "row"}, [el("div", {class: "k", text: "Repos"}), el("div", {}, [
+      (s.repos || []).length ? list : el("p", {class: "hint", text: "None yet: add the repos to review."}),
+      el("div", {class: "add"}, [input, el("button", {class: "btn", type: "button", text: "Add", onclick: addRepo})]), addErr])]));
+
+    // whose
+    var seg = el("div", {class: "seg", role: "group", "aria-label": "Whose pull requests"});
+    [["mine", "Mine"], ["everyone", "Everyone's"]].forEach(function(o){
+      seg.appendChild(el("button", {type: "button", "aria-pressed": String((s.whose || "mine") === o[0]), text: o[1], onclick: function(){ change(r, {whose: o[0]}); }}));
+    });
+    c.appendChild(el("div", {class: "row"}, [el("div", {class: "k", text: "Pull requests"}), el("div", {}, [seg,
+      el("p", {class: "hint", text: (s.whose || "mine") === "mine" ? "Only the ones you opened." : "Every merged pull request in these repos."})])]));
+
+    // when
+    var days = el("div", {class: "days", role: "group", "aria-label": "Days"});
+    DAYS.forEach(function(d){
+      var on = (s.days || []).indexOf(d) >= 0;
+      days.appendChild(el("button", {type: "button", "aria-pressed": String(on), text: DAY_NAMES[d], onclick: function(){
+        var next = (s.days || []).filter(function(x){ return x !== d; }); if (!on) next.push(d);
+        next.sort(function(a, b){ return DAYS.indexOf(a) - DAYS.indexOf(b); });
+        if (!next.length) { offerUndo("Pick at least one day: turn it off to pause it", null); return; }
+        change(r, {days: next});
+      }}));
+    });
+    var time = el("input", {type: "time", value: s.time || "09:00", "aria-label": "Time", step: "300"});
+    time.addEventListener("change", function(){ if (time.value) change(r, {time: time.value}); });
+    var nx = nextRun(s);
+    c.appendChild(el("div", {class: "row"}, [el("div", {class: "k", text: "When"}), el("div", {}, [days,
+      el("div", {class: "when", style: "margin-top:8px"}, [time, el("span", {class: "hint", style: "margin:0", text: s.zone || zone()})]),
+      el("p", {class: "hint", text: s.on === false ? "Off: nothing runs until you turn it on." : cadence(s) + " at " + (s.time || "09:00") + (nx ? ". Next: " + when(nx.toISOString()) : "")})])]));
+
+    // save state + runs
+    c.appendChild(el("p", {class: "save" + (saving[wf] === "error" ? " err" : ""), "aria-live": "polite", text: saveText(s, st, wf)}));
+    var lr = st.last_run;
+    var runs = el("div", {class: "runs"});
+    if (!lr) runs.appendChild(el("p", {class: "hint", style: "margin:0", text: "No run yet. The first review comes at the next time above."}));
+    else {
+      var line = el("p", {}, [el("span", {class: lr.status === "failed" ? "failed" : "", text: (lr.status === "failed" ? "Failed " : lr.status === "nothing" ? "Nothing merged " : "Last review ") + when(lr.at)}),
+        lr.prs ? " · " + lr.prs + (lr.prs === 1 ? " pull request" : " pull requests") : ""]);
+      runs.appendChild(line);
+      if (lr.summary) runs.appendChild(el("p", {class: "hint", text: lr.summary}));
+      if (lr.page) runs.appendChild(el("a", {href: lr.page, text: "Open the review →"}));
+    }
+    c.appendChild(runs);
+    return c;
+  }
+  function saveText(s, st, wf){
+    if (saving[wf] === "pending") return "Saving…";
+    if (saving[wf] === "error") return "Not saved: " + (saving[wf + ":msg"] || "try again") + ".";
+    var applied = st.applied && st.applied.at ? Date.parse(st.applied.at) : 0, saved = s.saved_at ? Date.parse(s.saved_at) : 0;
+    if (saved && applied < saved) return "Saved · applying to the workflow…";
+    if (applied) return "Applied " + when(st.applied.at);
+    return "";
+  }
+
+  // ---- changes ----
+  function change(r, patch){
+    if (!navigator.onLine) { showOffline(); return; }
+    var s = r.data, next = Object.assign({}, s, patch);
+    next.zone = next.zone || zone();
+    next.saved_at = new Date().toISOString();
+    next.apply = {on: next.on !== false, values: {schedule: {time: next.time || "09:00", days: next.days && next.days.length ? next.days : DAYS.slice(), zone: next.zone}}};
+    r.data = next; saving[s.workflow] = "pending"; render(); keep();
+    clearTimeout(timers[s.workflow]);
+    timers[s.workflow] = setTimeout(function(){
+      req("PUT", "/records/settings/" + encodeURIComponent(r.id), {data: r.data}).then(function(){
+        saving[s.workflow] = "done"; render(); keep(); poll(5000);
+      }).catch(function(e){
+        saving[s.workflow] = "error"; saving[s.workflow + ":msg"] = e.message; r.data = s; render();
+      });
+    }, 500);
+  }
+  function offerUndo(text, fn){
+    var t = document.getElementById("toast"), u = document.getElementById("undo");
+    document.getElementById("toastText").textContent = text;
+    u.hidden = !fn; undoFn = fn; t.hidden = false;
+    clearTimeout(offerUndo.t); offerUndo.t = setTimeout(function(){ t.hidden = true; undoFn = null; }, 6000);
+  }
+  document.getElementById("undo").addEventListener("click", function(){ if (undoFn) { var f = undoFn; undoFn = null; document.getElementById("toast").hidden = true; f(); } });
+  document.addEventListener("keydown", function(e){
+    if ((e.metaKey || e.ctrlKey) && e.key === "z" && undoFn && !/input/i.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); document.getElementById("undo").click(); }
+    if (e.key === "Escape") document.getElementById("toast").hidden = true;
+  });
+
+  // ---- load ----
+  function load(){
+    return Promise.all([req("GET", "/me"), req("GET", "/records/settings"), req("GET", "/records/status")]).then(function(a){
+      var me = a[0];
+      if (!me.is_owner) { var e = new Error("not the owner"); e.status = 403; throw e; }
+      document.getElementById("who").textContent = me.username ? "@" + me.username : (me.name || "");
+      settings = (a[1].records || []).filter(function(r){ return r.data && r.data.workflow; });
+      status = {};
+      (a[2].records || []).forEach(function(r){ if (r.data && r.data.workflow) status[r.data.workflow] = r; });
+      keep(); render();
+    }).catch(function(e){ if (!settings.length) showError("your settings", e); else render(); });
+  }
+  function poll(ms){
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(function(){
+      req("GET", "/records/status").then(function(j){
+        (j.records || []).forEach(function(r){ if (r.data && r.data.workflow) status[r.data.workflow] = r; });
+        pollEvery = 15000; keep(); render();
+        var waiting = settings.some(function(r){ return /applying/.test(saveText(r.data, (status[r.data.workflow] || {}).data || {}, r.data.workflow)); });
+        poll(waiting ? 5000 : 60000);
+      }).catch(function(e){ pollEvery = Math.min(pollEvery * 2, 240000); poll(e.status === 429 ? pollEvery : 60000); });
+    }, ms);
+  }
+  window.addEventListener("online", function(){ load(); });
+  window.addEventListener("offline", render);
+
+  var k = kept();
+  if (k && k.settings) { settings = k.settings; status = k.status || {}; render(); }
+  load().then(function(){ poll(15000); });
+})();
+</script>
+</body>
+</html>

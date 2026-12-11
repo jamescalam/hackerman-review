@@ -189,6 +189,8 @@ details.psrc>summary{display:inline-flex;min-height:28px;align-items:center;curs
 .dl .c{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:12px}
 .dl.add{background:var(--add)}.dl.add .s{color:var(--phosphor)}.dl.add .o,.dl.add .n,.dl.add .p{background:var(--add-num)}
 .dl.del{background:var(--del)}.dl.del .s{color:var(--red)}.dl.del .o,.dl.del .n,.dl.del .p{background:var(--del-num)}
+/* beside the code, the notes stay in view while a long diff scrolls past; taller than the screen, they scroll on their own */
+@media (min-width:821px){ details.kd-nf{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain} }
 .c .k{color:var(--sx-key)}.c .t{color:var(--sx-str)}.c .m{color:var(--sx-com);font-style:italic}.c .u{color:var(--sx-num)}.c .f{color:var(--sx-fn)}.c .y{color:var(--sx-type)}
 .dl.gap{background:var(--hunk);color:var(--cyan);grid-template-columns:104px minmax(0,1fr)}
 a.pin,ol.kd-notes li::before{display:inline-grid;place-items:center;width:20px;height:20px;background:var(--amber);color:var(--ground);font:800 11px/1 var(--font);text-decoration:none}
