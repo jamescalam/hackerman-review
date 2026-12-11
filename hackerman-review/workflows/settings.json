@@ -1,0 +1,130 @@
+{
+  "nodes": [
+    {
+      "id": "changed",
+      "type": "spacesheep.record.changed",
+      "values": {
+        "collection": "spaces/__SETTINGS_SPACE__/collections/settings",
+        "active": "on"
+      }
+    },
+    {
+      "id": "apply",
+      "type": "spacesheep.workflow.update",
+      "values": {
+        "workflow": "hackerman-weekly",
+        "on": "{{ changed.record.data.apply.on }}",
+        "values": "{{ changed.record.data.apply.values }}"
+      },
+      "refInputs": [
+        {
+          "name": "changed.record"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "type": "spacesheep.record.get",
+      "values": {
+        "record": "spaces/__SETTINGS_SPACE__/collections/status/records/__STATUS_RECORD__"
+      }
+    },
+    {
+      "id": "now",
+      "type": "spacesheep.time",
+      "values": {}
+    },
+    {
+      "id": "applied",
+      "type": "spacesheep.record.update",
+      "values": {
+        "fields": {
+          "applied": {
+            "version": "{{ apply.version }}",
+            "at": "{{ now.time }}"
+          }
+        }
+      },
+      "refInputs": [
+        {
+          "name": "apply.version"
+        },
+        {
+          "name": "now.time"
+        }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "from": {
+        "node": "changed",
+        "port": "then"
+      },
+      "to": {
+        "node": "apply",
+        "port": "in"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "port": "then"
+      },
+      "to": {
+        "node": "status",
+        "port": "in"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "port": "then"
+      },
+      "to": {
+        "node": "applied",
+        "port": "in"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "port": "record"
+      },
+      "to": {
+        "node": "applied",
+        "port": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "changed",
+        "port": "record"
+      },
+      "to": {
+        "node": "apply",
+        "port": "changed.record"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "port": "version"
+      },
+      "to": {
+        "node": "applied",
+        "port": "apply.version"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "port": "time"
+      },
+      "to": {
+        "node": "applied",
+        "port": "now.time"
+      }
+    }
+  ]
+}

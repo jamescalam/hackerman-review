@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hackerman weekly · {{range}}</title>
+<!--
+  The weekly page of the hackerman-review skill: one short section per pull request merged in the week.
+  weekly.md says how to fill it. {{a.b}} is that value, HTML-escaped (& < > " { become &amp; &lt; &gt; &quot; &#123;).
+  A block between "COPY <name>" and "END <name>" repeats, one copy per item. Delete the comments as you fill.
+  The look is the review page's (page.md, The look): the same :root tokens, nothing else.
+  Every PR section links the settings page ({{settings_url}}), so the reader can change what next week covers.
+-->
+<style>
+:root{
+  color-scheme:dark;
+  --font:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --h1-max:72px;
+  --phosphor:#5cff8a;
+  --ground:#020402;
+  --bg:var(--ground); --bg2:#071a0d; --bg3:#0a2413; --ink:#8dffad; --ink2:#3fbf66; --line:#12361d; --dim:#2a7a44;
+  --link:var(--phosphor); --amber:#ffcf5c; --cyan:#6fe3ff; --red:#ff6b6b;
+  --good-ink:var(--phosphor); --bad-ink:var(--red); --warn-ink:var(--amber);
+  --glow:0 0 6px rgba(92,255,138,.55);
+  --glow-amber:0 0 6px rgba(255,207,92,.45);
+  --scanlines:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px;background:var(--bg)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:var(--scanlines)}
+main{max-width:1012px;margin:0 auto;padding:0 24px 80px}
+a{color:var(--link);text-underline-offset:3px}
+code{font:inherit;color:var(--cyan);overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--phosphor);outline-offset:2px}
+.plus{color:var(--good-ink);font-weight:600}.minus{color:var(--bad-ink);font-weight:600}
+.prompt{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;padding:12px 0 8px;border-bottom:1px dashed var(--ink2);color:var(--ink2);font-size:13px}
+.prompt b{color:var(--phosphor);font-weight:600}
+.prompt a{min-height:44px;display:inline-flex;align-items:center}
+header{padding:28px 0 4px}
+.kicker{font-size:13px;color:var(--ink2);margin:0 0 4px}
+h1{margin:.15em 0 .3em;color:var(--phosphor);font:800 clamp(36px,8vw,var(--h1-max))/1.02 var(--font);letter-spacing:-.04em;text-shadow:var(--glow);overflow-wrap:anywhere}
+h1 span{display:block}
+h1 .sub{color:var(--amber);text-shadow:var(--glow-amber)}
+.why{margin:0 0 16px;max-width:64ch;font-size:17px;line-height:1.5}
+h2{font-size:22px;line-height:1.25;font-weight:700;color:var(--phosphor);text-shadow:var(--glow);margin:52px 0 6px}
+h2::before{content:"## ";color:var(--dim)}
+p{margin:0 0 12px;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+a.kpi{display:block;border:1px solid var(--phosphor);background:var(--bg2);box-shadow:var(--glow);padding:12px;color:var(--ink);text-decoration:none;min-height:44px}
+a.kpi:hover{background:var(--bg3)}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.15;color:var(--phosphor);text-shadow:var(--glow);font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;margin-top:4px}
+.kpi.warn{border-color:var(--warn-ink);box-shadow:none}.kpi.warn .v{color:var(--warn-ink);text-shadow:none}
+/* the week, drawn: one bar per PR, its lines changed on one scale */
+.week{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.week a{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;color:var(--ink);text-decoration:none}
+.week a:hover .nm{color:var(--phosphor)}
+.week .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.week .bar{height:10px;background:var(--line)}
+.week .bar i{display:block;height:100%;width:var(--w);background:var(--phosphor);box-shadow:var(--glow)}
+.week small{color:var(--ink2);font-variant-numeric:tabular-nums}
+/* one section per pull request */
+section.pr{border:1px solid var(--line);background:var(--bg2);padding:4px 16px 12px;margin:16px 0}
+section.pr.look{border-color:var(--warn-ink)}
+section.pr h2{margin:12px 0 4px;font-size:19px}
+.meta{font-size:13px;color:var(--ink2);margin:0 0 10px}
+.meta a{min-height:44px;display:inline-flex;align-items:center}
+.k{display:inline-block;min-width:6.5em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ground);background:var(--phosphor);padding:0 5px;margin-right:8px}
+.look .k.l{background:var(--warn-ink)}
+.links{display:flex;flex-wrap:wrap;gap:0 18px;font-size:13.5px;border-top:1px solid var(--line);padding-top:4px}
+.links a{min-height:44px;display:inline-flex;align-items:center}
+details{margin:8px 0}
+summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--phosphor)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";width:1.2em;color:var(--ink2)}
+details[open]>summary::before{content:"▾"}
+ul.plain{margin:0 0 12px;padding-left:1.4em}
+@media (max-width:640px){
+  main{padding:0 16px 64px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .week a{grid-template-columns:minmax(0,1fr) auto}
+  .week .bar{grid-column:1 / -1;grid-row:2}
+}
+</style>
+</head>
+<body>
+<main>
+
+<div class="prompt">
+  <span><b>hackerman@weekly</b>:~$ merged, {{range}}</span>
+  <a href="{{settings_url}}">⚙ Settings: repos, whose, when</a>
+</div>
+
+<header>
+  <!-- kicker: the week, the repos, whose PRs: "7 – 13 Dec 2026 · 3 repos · your pull requests" (or "everyone's") -->
+  <p class="kicker">{{range}} · {{repo_count}} · {{whose_words}}</p>
+  <!-- headline: the week's answer in plain words, 60 characters at most; the amber line only when a PR needs a look -->
+  <h1><span>{{headline}}</span><span class="sub">{{look_line}}</span></h1>
+  <!-- story: the week in 60 words at most, each sentence 25 or fewer, no code names -->
+  <p class="why">{{story}}</p>
+</header>
+
+<!-- four tiles at most, each a link to what it counts -->
+<div class="kpis">
+  <a class="kpi" href="#week"><div class="v">{{pr_count}}</div><div class="l">pull requests merged</div></a>
+  <a class="kpi" href="#week"><div class="v"><span class="plus">+{{added}}</span> <span class="minus">−{{removed}}</span></div><div class="l">lines changed</div></a>
+  <!-- warn when over 0, linking the first PR that needs a look; 0: drop "warn" and link #week -->
+  <a class="kpi warn" href="#{{first_look_id}}"><div class="v">{{look_count}}</div><div class="l">worth a closer look</div></a>
+  <a class="kpi" href="#week"><div class="v">{{repo_total}}</div><div class="l">repos with merges</div></a>
+</div>
+
+<h2 id="week">The week, by size</h2>
+<p>Each bar is one pull request's lines changed, on one scale. Tap one to read it.</p>
+<!-- one li per PR, biggest first; --w is its added + removed ÷ the week's largest × 100, as a % -->
+<ul class="week" aria-label="{{week_label}}">
+  <!-- COPY week-row -->
+  <li><a href="#{{id}}"><span class="nm">{{title}}</span><span class="bar"><i style="--w:{{w}}%"></i></span><small>{{repo}}#{{number}} · +{{added}} −{{removed}}</small></a></li>
+  <!-- END week-row -->
+</ul>
+
+<!-- One section per PR, in merge order, newest first. "look" on the section and the "Worth a look" line only
+     when something in it needs the reader's eyes (a risky area, no tests for a behaviour change, a revert);
+     else delete both. id is "pr-<owner>-<name>-<number>", lowercase, - for anything else. -->
+<!-- COPY pr -->
+<section class="pr look" id="{{id}}">
+  <!-- title: what the PR does, in plain words (not its GitHub title when that holds code names) -->
+  <h2>{{plain_title}}</h2>
+  <p class="meta"><a href="{{url}}" title="{{gh_title}}">{{repo}}#{{number}} ↗</a> · {{author}} · merged {{merged}} · <span class="plus">+{{added}}</span> <span class="minus">−{{removed}}</span> in {{files}} files</p>
+  <p><span class="k">What</span>{{what}}</p>
+  <p><span class="k">Why</span>{{why}}</p>
+  <p><span class="k l">Worth a look</span>{{look}}</p>
+  <div class="links">
+    <a href="{{url}}">The pull request ↗</a>
+    <a href="{{settings_url}}">⚙ Change what this covers</a>
+  </div>
+</section>
+<!-- END pr -->
+
+<details>
+  <summary>How this was made</summary>
+  <!-- the window, the repos and whose, where each PR's words came from, and when it ran -->
+  <ul class="plain">
+    <li>Merged between {{since}} and {{until}}, in {{repos}}, {{whose_words}}.</li>
+    <li>Each section is read from the pull request's title, description, commits and changed files. Nothing was posted on GitHub.</li>
+    <li>Made {{run_at}} by {{reviewer}}, from <a href="{{settings_url}}">your Hackerman settings</a>.</li>
+  </ul>
+</details>
+
+<details>
+  <summary>Not checked</summary>
+  <!-- one li each: repos it couldn't read, PRs it left out and why. None: "Nothing left out." -->
+  <ul class="plain">
+    <li>{{not_checked}}</li>
+  </ul>
+</details>
+
+</main>
+</body>
+</html>

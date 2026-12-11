@@ -17,6 +17,7 @@ Everything a run finds goes into one `review.json` ([review.schema.json](review.
 | `.review-rules.md` in the repo, read from the base commit | at step 3: that repo's own rules ([rules.md](rules.md#a-repos-own-rules-review-rulesmd)) |
 | [github.md](github.md) | at steps 1, 4, 8 and 9: labels, anchors, the review call, re-reviews, decisions, noise log |
 | [page.md](page.md) | at step 8: filling and publishing the page, and the look |
+| [weekly.md](weekly.md) | on the weekly workflow's message: the week's merged PRs on one page, then an email ([Weekly reviews](#weekly-reviews)) |
 
 ## Two kinds
 
@@ -50,10 +51,42 @@ Everything a run finds goes into one `review.json` ([review.schema.json](review.
    - A pull request: post every verified finding at once as ONE GitHub review, event `COMMENT` ([github.md](github.md#the-one-review-call)). Fill `github_url` and `github_review_url`, update the page, append the noise log. A build posts nothing.
 9. **Follow up.** Answer every comment on the page **on the page** ([page.md](page.md#7-answers-go-on-the-same-page), `page-answers`): a new section in `answers`, the same page deployed again, then one line in the comment thread linking it. A comment that settles a call is that call decided (`settles`): mark it, never ask them to type it again. An answer that raises a new call carries `choices`, a tap, never "say yes in the chat". On a new push, re-review ([github.md](github.md#re-reviews)). Act on Merge, Send fixes, Hold, Accept or a Decide line exactly as [github.md](github.md#decisions) says.
 
+## Weekly reviews
+
+Each week, one page with a short section per pull request merged in the chosen repos (by default only the person's own), then an email with its link. Two workflows run it, and a settings page the person owns steers them:
+
+| Part | What it does |
+|---|---|
+| The settings page, from [settings.html](settings.html) | The person picks repos, whose PRs, days, time and zone. It writes its `settings` record; only it does |
+| `hackerman-weekly`, [workflows/weekly.json](workflows/weekly.json) | On the chosen days and time, messages Shepherd, who follows [weekly.md](weekly.md) |
+| `hackerman-settings`, [workflows/settings.json](workflows/settings.json) | When the settings record changes, applies its `apply` to `hackerman-weekly`'s schedule, then notes `applied` in the `status` record |
+
+The `status` record is written only by the workflows and Shepherd, so a status write never starts `hackerman-settings` again.
+
+**Setting it up the first time**, when the person asks ("set up Hackerman weekly reviews"). Run it as the person, with the `spacesheep` CLI signed in as them: Shepherd can't save workflows. Each record carries `workflow: "hackerman-weekly"`, which is what names it.
+
+1. **GitHub.** `spacesheep github get --repo {o}/{r} --json` for each repo they want. `reaches` false: they connect GitHub at https://spacesheep.dev/settings/integrations first.
+2. **The page.** `spacesheep deploy settings.html --title "Hackerman settings" --emoji ⚙️ --json`: private, theirs. Keep its uuid, `{space}`. Once per person: a second run reuses the page they have (`spacesheep list`).
+3. **The records**, once each, in this order:
+
+       spacesheep records create --space-id {space} --collection settings --data '{"workflow":"hackerman-weekly","repos":["{o}/{r}"],"whose":"mine","days":["mon"],"time":"09:00","zone":"{zone}","on":true,"apply":{"on":true,"values":{"schedule":{"time":"09:00","days":["mon"],"zone":"{zone}"}}}}' --json
+       spacesheep records create --space-id {space} --collection status --data '{"workflow":"hackerman-weekly"}' --json
+
+   `{zone}` is their IANA zone (`Europe/London`). Keep the status record's id, `{status}`. After this, only the page writes `settings`.
+4. **The graphs.** Copy both JSON files to the run's private folder and replace `__SETTINGS_SPACE__` with `{space}`, `__STATUS_RECORD__` with `{status}` and `__ZONE__` with `{zone}`. Check each: `spacesheep workflows check --graph "$(cat weekly.json)" --json` answers `"problems":[]`.
+5. **Save and switch on**, `hackerman-weekly` first, since `hackerman-settings` changes it:
+
+       spacesheep workflows save hackerman-weekly --graph "$(cat weekly.json)" --name "Hackerman weekly review" --on --json
+       spacesheep workflows save hackerman-settings --graph "$(cat settings.json)" --name "Hackerman settings" --on --json
+
+6. **Tell them** in one line: the settings page's link, and when the first review comes.
+
+Messaging Shepherd from a workflow needs Max or a Team seat; on another plan the run fails at that step, and says so.
+
 ## Never
 
 - Approve a pull request. Merge or request changes only on the person's own Merge or Send fixes ([github.md](github.md#decisions)).
-- Write anything to GitHub except: the one review per run, resolving this skill's own threads once their fix is verified, and what a decision calls for. A build: nothing at all.
+- Write anything to GitHub except: the one review per run, resolving this skill's own threads once their fix is verified, and what a decision calls for. A build or a weekly review: nothing at all.
 - Answer a comment with a new page, or with words the page doesn't hold. The page is the answer.
 - Quote a secret anywhere: GitHub, the page, `review.json`, a log or a prompt.
 - Leave a finding unverified, or drop a verified one to look tidy: send everything verified, one comment per place ([github.md](github.md#many-findings)); the noise log decides what to stop sending.

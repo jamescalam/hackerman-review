@@ -1,0 +1,35 @@
+{
+  "nodes": [
+    {
+      "id": "schedule",
+      "type": "spacesheep.schedule.daily",
+      "values": {
+        "time": "09:00",
+        "days": [
+          "mon"
+        ],
+        "zone": "__ZONE__",
+        "active": "on"
+      }
+    },
+    {
+      "id": "shepherd",
+      "type": "spacesheep.agent.message",
+      "values": {
+        "message": "Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: __SETTINGS_SPACE__."
+      }
+    }
+  ],
+  "wires": [
+    {
+      "from": {
+        "node": "schedule",
+        "port": "then"
+      },
+      "to": {
+        "node": "shepherd",
+        "port": "in"
+      }
+    }
+  ]
+}
