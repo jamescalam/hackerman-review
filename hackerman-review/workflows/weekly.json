@@ -16,8 +16,13 @@
       "id": "shepherd",
       "type": "spacesheep.agent.message",
       "values": {
-        "message": "Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: __SETTINGS_SPACE__."
-      }
+        "message": "Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: __SETTINGS_SPACE__. Status record: __STATUS_RECORD__. Due at: {{ schedule.at }}. Every last_run.at is this due time, never your own clock. If you can't load the hackerman-review skill, set the status record's problems to [{\"id\": \"skill_unavailable\", \"at\": <the due time>}] and stop. Don't read GitHub or write a result."
+      },
+      "refInputs": [
+        {
+          "name": "schedule.at"
+        }
+      ]
     }
   ],
   "wires": [
@@ -29,6 +34,16 @@
       "to": {
         "node": "shepherd",
         "port": "in"
+      }
+    },
+    {
+      "from": {
+        "node": "schedule",
+        "port": "at"
+      },
+      "to": {
+        "node": "shepherd",
+        "port": "schedule.at"
       }
     }
   ]

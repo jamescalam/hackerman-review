@@ -165,6 +165,8 @@ footer{margin-top:32px;color:var(--ink2);font-size:13px}
     if (!navigator.onLine) return showOffline();
     Object.keys(status).forEach(function(wf){
       (status[wf].data.problems || []).forEach(function(p){
+        // nothing the person can do about this one: say it plainly, no button
+        if (p.id === "skill_unavailable") return needsEl.appendChild(el("div", {class: "state", role: "status"}, [el("p", {text: "Spacesheep can't load this skill yet"})]));
         needsEl.appendChild(el("div", {class: "needs", role: "alert"}, [
           el("span", {class: "tag", text: "Needs you"}),
           el("p", {text: p.text || "Something stopped your weekly review."}),

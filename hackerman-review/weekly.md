@@ -2,7 +2,11 @@
 
 What to do on this message, which the person's `hackerman-weekly` workflow sends each week:
 
-    Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: <space id>.
+    Run the hackerman-review skill's weekly review for workflow hackerman-weekly. Settings page: <space id>. Status record: <record id>. Due at: <RFC 3339>. …
+
+It also says what to do when this skill can't be loaded: set the status record's `problems` to `skill_unavailable` and stop. You're reading this, so that line isn't for you.
+
+**The time.** Every `last_run.at` below is the message's **due at**, as it is. Never your own clock: you don't have one. No due time in the message (a run started by hand): `at: null`.
 
 One page for the week, one short section per pull request merged, then one email with its link. **Nothing goes on GitHub**: no review, no comment, no label. This is not the nine steps: no findings, no second model, no buttons. A reader who wants a full review of one PR asks for it.
 
@@ -29,7 +33,7 @@ First, **who saved the workflows**, even when GitHub turns out not to be connect
 
 GitHub is connected when your instructions list it under CONNECTED (or `list_integrations` shows `github`). Not connected:
 
-1. `update_record` on the status record: `problems` gets `{id: "github_not_connected", text: "Connect GitHub so the weekly review can read your pull requests.", fix_url: "https://spacesheep.dev/settings/integrations"}`, and `last_run` `{at: now, status: "failed", page: null, prs: 0, summary: "GitHub isn't connected"}`.
+1. `update_record` on the status record: `problems` gets `{id: "github_not_connected", text: "Connect GitHub so the weekly review can read your pull requests.", fix_url: "https://spacesheep.dev/settings/integrations"}`, and `last_run` `{at: <due at>, status: "failed", page: null, prs: 0, summary: "GitHub isn't connected"}`.
 2. `notify_me`: subject "Connect GitHub", message "Your weekly Hackerman review couldn't run: GitHub isn't connected to Spacesheep. Connect it in Settings › Integrations, and next week's review runs.", `space`: the settings page.
 3. Stop.
 
@@ -46,7 +50,7 @@ Connected: take `github_not_connected` out of `problems` if it's there.
   Leave out `+author:{login}` for `everyone`. Keep only those merged after `since` to the second (the search's date is a day).
 - **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`) and `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty.
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
-- **None merged:** `last_run` `{at: now, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
+- **None merged:** `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
 - **Over 30:** sections for the 30 biggest (added + removed); the rest by title and link in Not checked.
 
 ## 4. Write the page
@@ -79,7 +83,7 @@ Read it once at 390 px as the person: the answer in the first screen, no code na
    Plain words, no code names. An email over the limit isn't sent: say so in `summary`.
 3. **Status** with `update_record` on the status record, the fields below only, the rest as they were:
 
-       last_run: {at: <now, RFC 3339>, status: "done", page: <the page's link>, prs: <n>, summary: <the email's first line>}
+       last_run: {at: <due at>, status: "done", page: <the page's link>, prs: <n>, summary: <the email's first line>}
        problems: <as steps 2 and 3 left them>
 
 Then answer in one line: the page's link and the count.
