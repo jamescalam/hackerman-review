@@ -70,9 +70,9 @@ The `status` record is written only by the workflows and Shepherd, so a status w
 3. **The records**, once each, in this order:
 
        spacesheep records create --space-id {space} --collection settings --data '{"workflow":"hackerman-weekly","repos":["{o}/{r}"],"whose":"mine","days":["mon"],"time":"09:00","zone":"{zone}","on":true,"apply":{"on":true,"values":{"schedule":{"time":"09:00","days":["mon"],"zone":"{zone}"}}}}' --json
-       spacesheep records create --space-id {space} --collection status --data '{"workflow":"hackerman-weekly"}' --json
+       spacesheep records create --space-id {space} --collection status --data '{"workflow":"hackerman-weekly","problems":[{"id":"save_workflows_once","text":"Open both workflows and press Save once, or each settings change will ask you first.","fix_url":"https://spacesheep.dev/workflows"}]}' --json
 
-   `{zone}` is their IANA zone (`Europe/London`). Keep the status record's id, `{status}`. After this, only the page writes `settings`.
+   `{zone}` is their IANA zone (`Europe/London`). Keep the status record's id, `{status}`. After this, only the page writes `settings`. The status record starts with `save_workflows_once`, because workflows saved from the CLI count as an agent's; the weekly run takes it out once the person has saved both ([weekly.md](weekly.md#2-check-github-is-connected)).
 4. **The graphs.** Copy both JSON files to the run's private folder and replace `__SETTINGS_SPACE__` with `{space}`, `__STATUS_RECORD__` with `{status}` and `__ZONE__` with `{zone}`. Check each: `spacesheep workflows check --graph "$(cat weekly.json)" --json` answers `"problems":[]`.
 5. **Save and switch on**, `hackerman-weekly` first, since `hackerman-settings` changes it:
 
