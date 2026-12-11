@@ -20,6 +20,19 @@
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font)}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:var(--scanlines)}
+/* CRT, as a camera sees one. A rolling refresh bar brightens only what's lit under it (black stays black), the
+   corners fall off like curved glass, and the tube flickers a little. All motion stops for reduced motion. */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:24vh;pointer-events:none;z-index:6;display:none;
+  -webkit-backdrop-filter:brightness(1.6);backdrop-filter:brightness(1.6);
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 42%,#000 58%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 42%,#000 58%,transparent)}
+body::after{background:var(--scanlines),radial-gradient(ellipse 120% 100% at 50% 50%,transparent 62%,rgba(0,0,0,.42) 100%)}
+@media (prefers-reduced-motion:no-preference){
+  body::before{display:block;transform:translateY(-26vh);animation:crt-roll 7.5s linear infinite;will-change:transform}
+  body::after{animation:crt-flicker 3.7s steps(1) infinite}
+}
+@keyframes crt-roll{to{transform:translateY(102vh)}}
+@keyframes crt-flicker{0%{opacity:1}7%{opacity:.93}8%{opacity:1}31%{opacity:.96}32%{opacity:1}54%{opacity:.94}55%{opacity:1}83%{opacity:.97}84%{opacity:1}}
+@media print{body::before{display:none}}
 main{max-width:720px;margin:0 auto;padding:0 16px 80px}
 a{color:var(--phosphor);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--phosphor);outline-offset:2px}
@@ -41,7 +54,7 @@ h2::before{content:"## ";color:var(--dim)}
 @media (max-width:560px){.row{grid-template-columns:1fr}.row>.k{padding-top:0}}
 .hint{color:var(--ink2);font-size:13px;margin:6px 0 0}
 button,input,select{font:inherit;color:inherit}
-.btn{min-height:44px;min-width:44px;padding:0 14px;background:var(--bg3);border:1px solid var(--ink2);color:var(--phosphor);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;min-width:44px;padding:0 14px;background:var(--bg3);border:1px solid var(--ink2);color:var(--phosphor);cursor:pointer}
 .btn:hover{background:#0f3019;border-color:var(--phosphor)}
 .btn:active{background:var(--phosphor);color:var(--ground)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
