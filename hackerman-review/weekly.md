@@ -25,6 +25,8 @@ You run as the person, from their workflow. You have no shell. The tools, by nam
 
 ## 2. Check GitHub is connected
 
+First, **who saved the workflows**, even when GitHub turns out not to be connected: `get_workflow` for `hackerman-weekly` and for `hackerman-settings`. Either answers `saved_by: "agent"`: `problems` gets `{id: "save_workflows_once", text: "Open both workflows and press Save once, or each settings change will ask you first.", fix_url: "https://spacesheep.dev/workflows"}` if it isn't there. Both `person`: take `save_workflows_once` out. `get_workflow` refused or missing: leave it as it is.
+
 GitHub is connected when your instructions list it under CONNECTED (or `list_integrations` shows `github`). Not connected:
 
 1. `update_record` on the status record: `problems` gets `{id: "github_not_connected", text: "Connect GitHub so the weekly review can read your pull requests.", fix_url: "https://spacesheep.dev/settings/integrations"}`, and `last_run` `{at: now, status: "failed", page: null, prs: 0, summary: "GitHub isn't connected"}`.
@@ -32,8 +34,6 @@ GitHub is connected when your instructions list it under CONNECTED (or `list_int
 3. Stop.
 
 Connected: take `github_not_connected` out of `problems` if it's there.
-
-Then **who saved the workflows:** `get_workflow` for `hackerman-weekly` and for `hackerman-settings`. Either answers `saved_by: "agent"`: `problems` gets `{id: "save_workflows_once", text: "Open both workflows and press Save once, or each settings change will ask you first.", fix_url: "https://spacesheep.dev/workflows"}` if it isn't there. Both `person`: take `save_workflows_once` out. `get_workflow` refused or missing: leave `problems` as it is, and go on.
 
 ## 3. Find the merged PRs
 
