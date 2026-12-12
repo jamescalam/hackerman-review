@@ -23,7 +23,7 @@ You run as the person, from their workflow. You have no shell. The tools, by nam
 | Field | What it means here |
 |---|---|
 | `repos` | `owner/name` each: the repos to look in |
-| `whose` | `mine`: only PRs the person wrote. `everyone`: every merged PR |
+| `whose` | `mine`: PRs the person opened, and PRs an app opened with their commits (their agents'). `everyone`: every merged PR |
 | `days`, `time`, `zone` | When it runs. The workflow's schedule reads them; you don't |
 | `on` | false: do nothing |
 
@@ -47,8 +47,13 @@ Connected: take `github_not_connected` out of `problems` if it's there.
 
       fetch_integration {integration: "github", path: "/repos/{o}/{r}/pulls?state=closed&sort=updated&direction=desc&per_page=100"}
 
-  Keep a PR when `merged_at` is set and after `since` to the second, and, for `mine`, its `user.login` is the person's login. Fetch `page=2`, `3`… while a page is full and its last PR's `updated_at` is after `since`.
-- **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`: the page's lines and file counts are these numbers as they are, never added up from the files) and `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty.
+  Keep a PR when `merged_at` is set and after `since` to the second. For `mine`, also keep it only when it's the person's:
+
+  - `user.login` is the person's login, or
+  - `user.type` is `Bot` (an app such as Pointman's opened it for them) and at least one of its commits is credited to the person: `/repos/{o}/{r}/pulls/{n}/commits`, a commit's `author.login` is the person's login. A bot PR with none of their commits is someone else's (a teammate's agent, dependabot): leave it out.
+
+  Fetch `page=2`, `3`… while a page is full and its last PR's `updated_at` is after `since`.
+- **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`: the page's lines and file counts are these numbers as they are, never added up from the files) and `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty (a bot PR's are read already).
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
 - **None merged:** `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
 - **Over 30:** sections for the 30 biggest (added + removed); the rest by title and link in Not checked.
