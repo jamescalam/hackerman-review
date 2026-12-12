@@ -48,12 +48,19 @@ Connected: take `github_not_connected` out of `problems` if it's there.
 
       fetch_integration {integration: "github", path: "/repos/{o}/{r}/issues?state=closed&since={since, UTC, like 2026-12-05T00:15:00Z}&sort=updated&direction=desc&per_page=100"}
 
-  Read every part. Keep an item when it has `pull_request` and its `pull_request.merged_at` is after `since` to the second; the rest are issues or PRs closed without merging. `number` is the PR's number. For `mine`, also keep it only when it's the person's:
+  Read every part. Fetch `page=2`, `3`… while a page has 100 items.
+- **3a. Write the table, before any other call.** Once the lists are read, write down every merged item, one row each, before you fetch anything about any PR. An item is merged when it has `pull_request` and its `pull_request.merged_at` is after `since` to the second; issues and PRs closed without merging get no row.
 
-  - `user.login` is the person's login, or
-  - `user.type` is `Bot` (an app such as Pointman's opened it for them) and at least one of its commits is credited to the person: `/repos/{o}/{r}/pulls/{n}/commits`, a commit's `author.login` is the person's login. Stop reading its parts at the first such commit. A bot PR with none of their commits is someone else's (a teammate's agent, dependabot): leave it out.
+      | repo | number | title | user.login | user.type | merged_at | kept? |
 
-  Fetch `page=2`, `3`… while a page has 100 items.
+- **3b. Decide each row, one at a time, top to bottom.** Fill its `kept?` with `kept` or `left out: {reason}` before you start the next row:
+
+  - `everyone`: kept.
+  - `mine`, `user.login` is the person's login: kept.
+  - `mine`, `user.type` is `Bot` (an app such as Pointman's opened it for them): call `/repos/{o}/{r}/pulls/{n}/commits` for this row. Never skip this call, and never decide a row from another row's answer. A commit whose `author.login` is the person's: kept (stop reading its parts there). None: left out, "an app's pull request with none of your commits" (a teammate's agent, dependabot).
+  - `mine`, anyone else: left out, "opened by {user.login}".
+
+  The kept rows are the week's PRs, and the Merged tile is their count. Every row, kept or left out, goes on the page under How this was made.
 - **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`: the page's lines and file counts are these numbers as they are, never added up from the files). `additions`, `deletions` and `changed_files` are at the very end of its about 20,000 characters, so read its last part. Then `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty (a bot PR's are read already).
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
 - **None merged:** `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
@@ -73,7 +80,7 @@ Fill `weekly.html` (`use_skill` with `file: "weekly.html"`) as its comments say.
 | One section per PR | each PR | Newest merge first. `plain_title` says what it does, no code names. `what` and `why` one sentence each, 25 words at most. `why` from its body or linked issue: none, "The description doesn't say." |
 | Worth a look | each PR | Only for a behaviour change with no tests, auth or secrets or payments touched, a migration, a revert, or over 400 lines changed. One sentence naming which. Else delete the line and the `look` class |
 | Settings links | the settings page | `{{settings_url}}` is its link, in the prompt line and in every section |
-| How this was made, Not checked | the run | As their comments say. Not checked: refused repos, PRs left out, a guessed author |
+| How this was made, Not checked | the run | As their comments say. How this was made lists every row of step 3's table with its `kept?`. Not checked: refused repos, PRs left out, a guessed author |
 
 Read it once at 390 px as the person: the answer in the first screen, no code names in headings, about 600 words outside the folds.
 

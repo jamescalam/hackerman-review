@@ -140,9 +140,13 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
 
 <details>
   <summary>How this was made</summary>
-  <!-- the window, the repos and whose, where each PR's words came from, and when it ran -->
+  <!-- the window, the repos and whose, every merged PR found (kept or left out, and why), where each PR's words came from, and when it ran -->
   <ul class="plain">
     <li>Merged between {{since}} and {{until}}, in {{repos}}, {{whose_words}}.</li>
+    <!-- COPY found-row: one li per row of step 3's table, newest merge first. Kept: link #{{number}} to its section (#{{id}}).
+         Left out: link it to the pull request, and {{kept}} is "left out: " and the reason. -->
+    <li><a href="{{found_href}}">{{repo}}#{{number}}</a> {{title}} · {{user}} · merged {{merged}} · {{kept}}</li>
+    <!-- END found-row -->
     <li>Each section is read from the pull request's title, description, commits and changed files. Nothing was posted on GitHub.</li>
     <li>Made {{run_at}} by {{reviewer}}, from <a href="{{settings_url}}">your Hackerman settings</a>.</li>
   </ul>
