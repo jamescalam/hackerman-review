@@ -78,7 +78,7 @@ Connected: take `github_not_connected` out of `problems` if it's there.
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
 - **None merged** (no rows): `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
 - **Rows, but none kept:** the same, with the summary saying how many were left out and why, each reason with its count: "No pull requests of yours merged since {since}: 3 left out (2 opened by alice, 1 an app's pull request with none of your commits)". No page, no email. Stop.
-- **Over 30:** sections for the 30 biggest (added + removed); the rest by title and link in Not checked.
+- **Over 30:** sections for the 30 biggest (added + removed); the rest by title and link in Not checked. Every kept PR still gets its bar in The week, so the page's sums count them all.
 
 ## 4. Write the page
 
@@ -89,8 +89,8 @@ Fill `weekly.html` (`use_skill` with `file: "weekly.html"`) as its comments say.
 | Title, kicker | the week, repos, `whose` | `{{range}}` reads like "7 – 13 Dec 2026". `{{whose_words}}`: "your pull requests" or "everyone's" |
 | Headline, amber line | the week's PRs | 60 characters at most, plain words about what the PRs did: "6 merged, mostly the billing move". Never about how you found them (no "since", "window", "query", "GitHub"). The amber line only when a PR is worth a look: "1 worth a closer look" |
 | Story | the week | 60 words at most, each sentence 25 or fewer: what the week did, as a whole |
-| Four tiles | the PRs | Merged, lines changed (thousands commas), worth a look, repos with merges |
-| The week, by size | each PR | One bar per PR, biggest first: `--w` is its lines ÷ the biggest's × 100 |
+| Four tiles | the PRs | Merged, lines changed (thousands commas), worth a look, repos with merges. The page's script counts them again from the bars and shows its own; yours stand only where scripts don't run, so don't spend steps on the sums |
+| The week, by size | each kept PR | One bar per kept PR, over 30 too. `data-added` and `data-removed` are its `added` and `removed`, digits only. Biggest first, `--w` about its lines ÷ the biggest's × 100: the script sizes and orders them again, so near enough is fine |
 | One section per PR | each PR | Newest merge first. `plain_title` says what it does, no code names. `what` and `why` one sentence each, 25 words at most. `why` from its body or linked issue: none, "The description doesn't say." |
 | Worth a look | each PR | Only for a behaviour change with no tests, auth or secrets or payments touched, a migration, a revert, or over 400 lines changed. One sentence naming which. Else delete the line and the `look` class |
 | Settings links | the settings page | `{{settings_url}}` is its link, in the prompt line and in every section |
