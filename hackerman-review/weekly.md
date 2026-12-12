@@ -43,25 +43,38 @@ Connected: take `github_not_connected` out of `problems` if it's there.
 
 - **Since:** `last_run.at` from the status record when its `status` was `done`, else 7 days ago. Never more than 31 days ago: a longer gap starts 31 days back and says so in Not checked.
 - **Whose:** `mine` is the person's GitHub login: the account `list_integrations` names for GitHub. If that account is an organisation, not a person, you can't tell their PRs apart: look at everyone's, and say so in Not checked.
-- **Long answers come in parts.** `fetch_integration` shows about 12,000 characters of a response at a time. A cut one names the `offset` of its next part: call again with the same path and that `offset` until the response ends. One PR in GitHub's PR list is about 18,000 characters, which is why the list below is the issues list.
-- **One list per repo**, closed issues and PRs updated since `since`, newest first (Spacesheep's GitHub connection reads `/repos/...` paths only: no `/search`). About 5,000 characters an item:
+- **Every GitHub read takes a `query`.** `fetch_integration`'s `query` is a JSONata expression run on GitHub's answer before you see it: only its result comes back. Use the queries below exactly as written, so each answer is a few short rows. A result still cut names the `offset` of its next part: call again with the same path, query and that `offset` until it ends.
+- **One list per repo**, closed issues and PRs updated since `since`, newest first (Spacesheep's GitHub connection reads `/repos/...` paths only: no `/search`):
 
-      fetch_integration {integration: "github", path: "/repos/{o}/{r}/issues?state=closed&since={since, UTC, like 2026-12-05T00:15:00Z}&sort=updated&direction=desc&per_page=100"}
+      fetch_integration {integration: "github",
+        path: "/repos/{o}/{r}/issues?state=closed&since={since, UTC, like 2026-12-05T00:15:00Z}&sort=updated&direction=desc&per_page=100",
+        query: "{'items': $count($), 'rows': [$[pull_request.merged_at].{'n': number, 'title': title, 'by': user.login, 'type': user.type, 'merged': pull_request.merged_at}]}"}
 
-  Read every part. Fetch `page=2`, `3`… while a page has 100 items.
-- **3a. Write the table, before any other call.** Once the lists are read, write down every merged item, one row each, before you fetch anything about any PR. An item is merged when it has `pull_request` and its `pull_request.merged_at` is set (not null); issues and PRs closed without merging get no row. GitHub's `since=` has already chosen the window: don't compare dates yourself, and never leave a row out for its date.
+  `rows` is every merged PR on that page, and nothing else: issues and PRs closed without merging are already gone. `items` is how many the page had: 100 means fetch `page=2`, `3`… with the same query.
+- **3a. The table is `rows`.** Copy every row of every repo into the table, one line each, before any other call. GitHub's `since=` has already chosen the window: don't compare dates, and never leave a row out.
 
-      | repo | number | title | user.login | user.type | merged_at | kept? |
+      | repo | n | title | by | type | merged | kept? |
 
 - **3b. Decide each row, one at a time, top to bottom.** Fill its `kept?` with `kept` or `left out: {reason}` before you start the next row:
 
   - `everyone`: kept.
-  - `mine`, `user.login` is the person's login: kept.
-  - `mine`, `user.type` is `Bot` (an app such as Pointman's opened it for them): call `/repos/{o}/{r}/pulls/{n}/commits` for this row. Never skip this call, and never decide a row from another row's answer. A commit whose `author.login` is the person's: kept (stop reading its parts there). None: left out, "an app's pull request with none of your commits" (a teammate's agent, dependabot).
-  - `mine`, anyone else: left out, "opened by {user.login}".
+  - `mine`, `by` is the person's login: kept.
+  - `mine`, `type` is `Bot` (an app such as Pointman's opened it for them): this row's own commits call. Never skip it, and never decide a row from another row's answer. The answer is the logins of its commits' authors. The person's login in it: kept. Not in it: left out, "an app's pull request with none of your commits" (a teammate's agent, dependabot).
+
+        fetch_integration {integration: "github", path: "/repos/{o}/{r}/pulls/{n}/commits?per_page=100", query: "[$distinct(author.login)]"}
+
+  - `mine`, anyone else: left out, "opened by {by}".
 
   The kept rows are the week's PRs, and the Merged tile is their count. Every row, kept or left out, goes on the page under How this was made.
-- **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`: the page's lines and file counts are these numbers as they are, never added up from the files). `additions`, `deletions` and `changed_files` are at the very end of its about 20,000 characters, so read its last part. Then `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty (a bot PR's are read already).
+- **Each kept PR:** its numbers, then its files. The page's lines and file counts are `added`, `removed` and `files` as they come, never added up from the files.
+
+      fetch_integration {integration: "github", path: "/repos/{o}/{r}/pulls/{n}",
+        query: "{'title': title, 'body': body, 'by': user.login, 'merged': merged_at, 'added': additions, 'removed': deletions, 'files': changed_files, 'url': html_url}"}
+      fetch_integration {integration: "github", path: "/repos/{o}/{r}/pulls/{n}/files?per_page=100",
+        query: "[$.{'path': filename, 'status': status, 'added': additions, 'removed': deletions, 'patch': $substring(patch, 0, 1000)}]"}
+
+  A `body` that's empty or null: read its commits' messages, `/repos/{o}/{r}/pulls/{n}/commits?per_page=100` with query `[commit.message]`.
+- **A query error** (GitHub's answer wasn't JSON, or the expression didn't run): the error says why. Don't read that path without a query: add the repo or PR to Not checked, with the error, and go on.
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
 - **None merged** (no rows): `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
 - **Rows, but none kept:** the same, with the summary saying how many were left out and why, each reason with its count: "No pull requests of yours merged since {since}: 3 left out (2 opened by alice, 1 an app's pull request with none of your commits)". No page, no email. Stop.
@@ -74,7 +87,7 @@ Fill `weekly.html` (`use_skill` with `file: "weekly.html"`) as its comments say.
 | On the page | From | Rule |
 |---|---|---|
 | Title, kicker | the week, repos, `whose` | `{{range}}` reads like "7 – 13 Dec 2026". `{{whose_words}}`: "your pull requests" or "everyone's" |
-| Headline, amber line | the week's PRs | 60 characters at most, plain words: "6 merged, mostly the billing move". The amber line only when a PR is worth a look: "1 worth a closer look" |
+| Headline, amber line | the week's PRs | 60 characters at most, plain words about what the PRs did: "6 merged, mostly the billing move". Never about how you found them (no "since", "window", "query", "GitHub"). The amber line only when a PR is worth a look: "1 worth a closer look" |
 | Story | the week | 60 words at most, each sentence 25 or fewer: what the week did, as a whole |
 | Four tiles | the PRs | Merged, lines changed (thousands commas), worth a look, repos with merges |
 | The week, by size | each PR | One bar per PR, biggest first: `--w` is its lines ÷ the biggest's × 100 |
