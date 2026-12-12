@@ -214,7 +214,7 @@ footer{margin-top:32px;color:var(--ink2);font-size:13px}
       seg.appendChild(el("button", {type: "button", "aria-pressed": String((s.whose || "mine") === o[0]), text: o[1], onclick: function(){ change(r, {whose: o[0]}); }}));
     });
     c.appendChild(el("div", {class: "row"}, [el("div", {class: "k", text: "Pull requests"}), el("div", {}, [seg,
-      el("p", {class: "hint", text: (s.whose || "mine") === "mine" ? "Only the ones you opened." : "Every merged pull request in these repos."})])]));
+      el("p", {class: "hint", text: (s.whose || "mine") === "mine" ? "The ones you or your agents opened." : "Every merged pull request in these repos."})])]));
 
     // when
     var days = el("div", {class: "days", role: "group", "aria-label": "Days"});
