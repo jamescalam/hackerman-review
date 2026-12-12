@@ -106,7 +106,9 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
      and puts its own numbers in: yours show only where scripts don't run. -->
 <div class="kpis">
   <a class="kpi" href="#week"><div class="v" data-sum="prs">{{pr_count}}</div><div class="l" data-one="pull request merged">pull requests merged</div></a>
-  <a class="kpi" href="#week"><div class="v"><span class="plus">+<span data-sum="added">{{added}}</span></span> <span class="minus">−<span data-sum="removed">{{removed}}</span></span></div><div class="l">lines changed</div></a>
+  <!-- lines changed counts the PRs whose numbers were read. Some not read: write ", {{unread_count}} not read" after
+       "lines changed" in the unread span and drop its hidden; none: leave it as it is. The script does the same. -->
+  <a class="kpi" href="#week"><div class="v"><span class="plus">+<span data-sum="added">{{added}}</span></span> <span class="minus">−<span data-sum="removed">{{removed}}</span></span></div><div class="l">lines changed<span data-unread hidden>, {{unread_count}} not read</span></div></a>
   <!-- warn when over 0, linking the first PR that needs a look; 0: drop "warn" and link #week -->
   <a class="kpi warn" href="#{{first_look_id}}"><div class="v" data-sum="looks">{{look_count}}</div><div class="l">worth a closer look</div></a>
   <a class="kpi" href="#week"><div class="v" data-sum="repos">{{repo_total}}</div><div class="l" data-one="repo with merges">repos with merges</div></a>
@@ -114,13 +116,17 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
 
 <h2 id="week">The week, by size</h2>
 <p>Each bar is one pull request's lines changed, on one scale. Tap one to read it.</p>
-<!-- one li per kept PR, every one (over 30 too). data-added and data-removed are the PR's own additions and deletions,
-     digits only; the page's script adds them up, sizes each bar and puts the biggest first. {{w}} (its added + removed
-     ÷ the week's biggest × 100, rounded) shows only where scripts don't run: near enough is fine. -->
+<!-- one li per kept PR, every one (over 30 too). data-added and data-removed are the PR's own additions and deletions
+     as read, digits only; the page's script adds them up, sizes each bar and puts the biggest first. {{w}} (its added +
+     removed ÷ the week's biggest × 100, rounded) shows only where scripts don't run: near enough is fine.
+     A PR whose numbers weren't read is a not-read row: no data-added, no data-removed, never a guess. -->
 <ul class="week" aria-label="{{week_label}}">
   <!-- COPY week-row -->
   <li data-repo="{{repo}}" data-added="{{added}}" data-removed="{{removed}}"><a href="#{{id}}"><span class="nm">{{title}}</span><span class="bar"><i style="--w:{{w}}%"></i></span><small>{{repo}}#{{number}} · +{{added}} −{{removed}}</small></a></li>
   <!-- END week-row -->
+  <!-- COPY not-read-row -->
+  <li data-repo="{{repo}}" data-unread><a href="#{{id}}"><span class="nm">{{title}}</span><span class="bar"><i style="--w:0%"></i></span><small>{{repo}}#{{number}} · not read</small></a></li>
+  <!-- END not-read-row -->
 </ul>
 
 <!-- One section per PR, in merge order, newest first. "look" on the section and the "Worth a look" line only
@@ -130,6 +136,7 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
 <section class="pr look" id="{{id}}">
   <!-- title: what the PR does, in plain words (not its GitHub title when that holds code names) -->
   <h2>{{plain_title}}</h2>
+  <!-- its numbers weren't read: "lines not read" in place of everything after "merged {{merged}} · " -->
   <p class="meta"><a href="{{url}}" title="{{gh_title}}">{{repo}}#{{number}} ↗</a> · {{author}} · merged {{merged}} · <span class="plus">+{{added}}</span> <span class="minus">−{{removed}}</span> in {{files}} <span data-one="file" data-count="{{files}}">files</span></p>
   <p><span class="k">What</span>{{what}}</p>
   <p><span class="k">Why</span>{{why}}</p>
@@ -166,17 +173,24 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
 </main>
 <script>
 // The sums are the page's, never the model's: the tiles, each bar's width and the bars' order come from the bars'
-// own numbers, and a count of 1 takes the singular. Without scripts, the numbers written into the page stand.
+// own numbers, and a count of 1 takes the singular. A bar with no numbers (not read) counts as a PR, never as lines.
+// Without scripts, the numbers written into the page stand.
 (() => {
   const n = (v) => { const x = parseInt(String(v ?? "").replace(/[^0-9]/g, ""), 10); return Number.isFinite(x) ? x : 0; };
-  const rows = [...document.querySelectorAll(".week li[data-added]")];
+  const rows = [...document.querySelectorAll(".week li[data-repo]")];
   if (rows.length) {
-    let added = 0, removed = 0, max = 0;
+    let added = 0, removed = 0, max = 0, unread = 0;
     const repos = new Set(), size = new Map();
     for (const li of rows) {
+      repos.add(li.dataset.repo);
+      if (!("added" in li.dataset)) { unread++; size.set(li, -1); continue; }
       const a = n(li.dataset.added), r = n(li.dataset.removed);
-      added += a; removed += r; max = Math.max(max, a + r); size.set(li, a + r); repos.add(li.dataset.repo);
+      added += a; removed += r; max = Math.max(max, a + r); size.set(li, a + r);
     }
+    document.querySelectorAll("[data-unread]").forEach((el) => {
+      if (el.tagName === "LI") return;
+      el.hidden = !unread; el.textContent = `, ${unread.toLocaleString("en-US")} not read`;
+    });
     const sums = { prs: rows.length, added, removed, repos: repos.size, looks: document.querySelectorAll("section.pr.look").length };
     for (const [k, v] of Object.entries(sums)) document.querySelectorAll(`[data-sum="${k}"]`).forEach((el) => {
       el.textContent = v.toLocaleString("en-US");
@@ -185,7 +199,8 @@ ul.plain{margin:0 0 12px;padding-left:1.4em}
     });
     const list = rows[0].parentNode;
     rows.sort((x, y) => size.get(y) - size.get(x)).forEach((li) => {
-      li.querySelector(".bar i")?.style.setProperty("--w", `${max ? Math.max(1, Math.round((size.get(li) / max) * 100)) : 0}%`);
+      const sz = size.get(li);
+      li.querySelector(".bar i")?.style.setProperty("--w", `${sz < 0 || !max ? 0 : Math.max(1, Math.round((sz / max) * 100))}%`);
       list.appendChild(li);
     });
   }
