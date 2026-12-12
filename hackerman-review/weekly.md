@@ -49,7 +49,7 @@ Connected: take `github_not_connected` out of `problems` if it's there.
       fetch_integration {integration: "github", path: "/repos/{o}/{r}/issues?state=closed&since={since, UTC, like 2026-12-05T00:15:00Z}&sort=updated&direction=desc&per_page=100"}
 
   Read every part. Fetch `page=2`, `3`… while a page has 100 items.
-- **3a. Write the table, before any other call.** Once the lists are read, write down every merged item, one row each, before you fetch anything about any PR. An item is merged when it has `pull_request` and its `pull_request.merged_at` is after `since` to the second; issues and PRs closed without merging get no row.
+- **3a. Write the table, before any other call.** Once the lists are read, write down every merged item, one row each, before you fetch anything about any PR. An item is merged when it has `pull_request` and its `pull_request.merged_at` is set (not null); issues and PRs closed without merging get no row. GitHub's `since=` has already chosen the window: don't compare dates yourself, and never leave a row out for its date.
 
       | repo | number | title | user.login | user.type | merged_at | kept? |
 
@@ -63,7 +63,8 @@ Connected: take `github_not_connected` out of `problems` if it's there.
   The kept rows are the week's PRs, and the Merged tile is their count. Every row, kept or left out, goes on the page under How this was made.
 - **Each PR:** `/repos/{o}/{r}/pulls/{n}` (title, body, author, `merged_at`, `additions`, `deletions`, `changed_files`, `html_url`: the page's lines and file counts are these numbers as they are, never added up from the files). `additions`, `deletions` and `changed_files` are at the very end of its about 20,000 characters, so read its last part. Then `/repos/{o}/{r}/pulls/{n}/files` (paths and patches, enough to say what changed). Read its commits only when the body is empty (a bot PR's are read already).
 - **A repo GitHub refuses** (404, 403): add a problem `{id: "repo_not_reached:{o}/{r}", text: "GitHub doesn't let Spacesheep read {o}/{r}.", fix_url: "https://spacesheep.dev/settings/integrations"}`, list it in Not checked, and go on with the rest. Every repo refused: as step 2, with that problem, subject "Hackerman can't read your repos".
-- **None merged:** `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
+- **None merged** (no rows): `last_run` `{at: <due at>, status: "nothing", page: null, prs: 0, summary: "No pull requests merged since {since}"}`. No page, no email. Stop.
+- **Rows, but none kept:** the same, with the summary saying how many were left out and why, each reason with its count: "No pull requests of yours merged since {since}: 3 left out (2 opened by alice, 1 an app's pull request with none of your commits)". No page, no email. Stop.
 - **Over 30:** sections for the 30 biggest (added + removed); the rest by title and link in Not checked.
 
 ## 4. Write the page
