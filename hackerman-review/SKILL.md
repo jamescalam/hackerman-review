@@ -24,6 +24,19 @@ Everything a run finds goes into one `review.json` ([review.schema.json](review.
 - **`pr`**: one pull request. Everything below.
 - **`build`**: a range of commits with no pull request, `base..head` (an overnight build, a branch). `pr.number` is null, `pr.url` the compare view. It needs `build_map` (`page-map`). It posts nothing on GitHub: the page is the review. Its first button reads Accept, not Merge.
 
+## What it reaches, and as whom
+
+Spacesheep's skill format can't declare hosts or access yet, so `spacesheep.yaml` names none. This is all of it. Tell the person before a first run:
+
+| Where | What it does there | As whom |
+|---|---|---|
+| GitHub, through `gh` | reads the pull request, its diff, checks, reviews and comments; posts the review and resolves its own threads. Merging, requesting changes and opening an issue: only when the person decides it | their `gh` sign-in, or Spacesheep's GitHub App where it reaches the repo |
+| Spacesheep, through its CLI (`npx` fetches it from npm) | publishes the review page, private; keeps its records; for weekly reviews, the settings page and two workflows | their Spacesheep sign-in |
+| Spacesheep, on the weekly workflow | reads the chosen repos' merged pull requests through the person's GitHub integration, publishes the week's page, and emails the person only | the person, from their own workflow |
+| The second model's maker | gets the diff and the rules, for step 5. The person can say no: then `not_checked` says so | their sign-in to that tool |
+
+A private repo's code goes to the second model and, in the excerpts shown, onto the private page. Say so before the first review of one.
+
 ## The nine steps
 
 1. **Gather.** With `gh`: the PR's state first (`gh pr view --json state`, into `pr.state`: open, merged or closed), then its title, body, author, base and head SHAs; its diff at that head; linked issues; CI checks; every review and comment on it, bots' too; size ([github.md](github.md#gather)). A build: `git log` and `git diff` of the range, read only, in the repo as it is; never check out, commit or fetch into someone's working copy. A re-review starts from the last run's head ([github.md](github.md#re-reviews)).
